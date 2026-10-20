@@ -1,0 +1,127 @@
+'use strict';
+// Hash router, navigation and app bootstrap.
+(function (TB) {
+  const { esc, t } = TB;
+  const main = document.getElementById('main');
+  let cleanup = [];
+  let renderSeq = 0;
+
+  const ROUTES = [
+    [/^\/$/, 'home'],
+    [/^\/r\/([\w-]+)$/, 'restaurant'],
+    [/^\/login$/, 'login'],
+    [/^\/register$/, 'register'],
+    [/^\/me$/, 'account', { auth: true }],
+    [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
+    [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
+  ];
+
+  function parseHash() {
+    const raw = location.hash.replace(/^#/, '') || '/';
+    const [path, qs] = raw.split('?');
+    return { path, query: new URLSearchParams(qs || '') };
+  }
+
+  function go(path) {
+    if (location.hash === '#' + path) render();
+    else location.hash = path;
+  }
+
+  async function renderNav(user) {
+    const nav = document.getElementById('nav');
+    const { path } = parseHash();
+    const link = (href, label, extra = '') => {
+      const active = href === '#/' ? path === '/' : path.startsWith(href.slice(1));
+      return `<a href="${href}" class="nav-link${active ? ' active' : ''}" ${extra}>${esc(label)}</a>`;
+    };
+    nav.innerHTML = [
+      link('#/', t('nav.restaurants')),
+      user ? link('#/me', t('nav.myBookings')) : '',
+      user && user.role === 'admin' ? link('#/admin', t('nav.admin')) : '',
+      user
+        ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
+           <button class="btn btn-ghost btn-sm" id="logoutBtn">${esc(t('nav.logout'))}</button>`
+        : `${link('#/login', t('nav.login'))}<a href="#/register" class="btn btn-primary btn-sm">${esc(t('nav.register'))}</a>`,
+    ].join('');
+    const lo = document.getElementById('logoutBtn');
+    if (lo) lo.addEventListener('click', async () => { await TB.api.logout(); TB.ui.toast(t('auth.loggedOut')); go('/'); });
+  }
+
+  async function render() {
+    const seq = ++renderSeq;
+    cleanup.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
+    cleanup = [];
+    document.body.classList.remove('nav-open');
+    document.getElementById('navToggle').setAttribute('aria-expanded', 'false');
+    TB.ui.closeModal();
+
+    const { path, query } = parseHash();
+    let user = null;
+    try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    renderNav(user);
+
+    const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);
+    if (!match) { main.innerHTML = notFound(); return; }
+    if ((match.opts.auth || match.opts.admin) && !user) { go('/login?next=' + encodeURIComponent(path)); return; }
+    if (match.opts.admin && user.role !== 'admin') { main.innerHTML = notFound(t('errors.forbidden')); return; }
+
+    const ctx = {
+      main, user, query, params: match.m.slice(1), go,
+      onCleanup: (fn) => cleanup.push(fn),
+      // Called whenever data changes (this tab or another tab) — used for live availability
+      onData: (fn) => cleanup.push(TB.db.subscribe(fn)),
+      isCurrent: () => seq === renderSeq,
+    };
+    main.innerHTML = '<div class="page-loading"><span class="spinner"></span></div>';
+    try {
+      await TB.views[match.name](ctx);
+    } catch (e) {
+      if (e instanceof TB.AppError && e.code === 'not_found') main.innerHTML = notFound();
+      else if (e instanceof TB.AppError && e.code === 'unauthorized') go('/login?next=' + encodeURIComponent(path));
+      else main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
+    }
+    if (seq === renderSeq) {
+      document.title = (main.querySelector('h1') ? main.querySelector('h1').textContent + ' · ' : '') + 'Table-Book';
+      if (!query.get('keepScroll')) window.scrollTo(0, 0);
+    }
+  }
+
+  function notFound(text) {
+    return `<div class="container section">${TB.ui.empty('🍽', text || t('errors.not_found'), '', `<a class="btn btn-primary" href="#/">${esc(t('common.toHome'))}</a>`)}</div>`;
+  }
+
+  function init() {
+    TB.i18n.init();
+    TB.i18n.apply();
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Language selector appears automatically when more than one locale is loaded
+    const langs = Object.values(TB.i18n.locales);
+    if (langs.length > 1) {
+      const sel = document.getElementById('langSelect');
+      sel.innerHTML = langs.map((l) => `<option value="${l.code}"${l.code === TB.i18n.current ? ' selected' : ''}>${esc(l.meta.name)}</option>`).join('');
+      sel.addEventListener('change', () => { TB.i18n.setLang(sel.value); TB.i18n.apply(); render(); });
+      document.getElementById('langWrap').hidden = false;
+    }
+
+    const toggle = document.getElementById('navToggle');
+    toggle.setAttribute('aria-label', t('nav.menu'));
+    toggle.addEventListener('click', () => {
+      const open = document.body.classList.toggle('nav-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    try { TB.db.get(); } catch (e) {
+      main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
+      return;
+    }
+    window.addEventListener('hashchange', render);
+    // Sign-in / sign-out in another tab
+    window.addEventListener('storage', (e) => { if (e.key === 'tablebook.session') render(); });
+    render();
+  }
+
+  TB.views = TB.views || {};
+  TB.app = { go, render };
+  document.addEventListener('DOMContentLoaded', init);
+})(window.TB);

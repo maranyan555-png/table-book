@@ -1,0 +1,6 @@
+_legacy/
+.claude/
+*.zip
+Thumbs.db
+.DS_Store
+.tools/

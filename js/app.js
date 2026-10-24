@@ -5,6 +5,7 @@
   const main = document.getElementById('main');
   let cleanup = [];
   let renderSeq = 0;
+  let navUser = null; // last signed-in user, so the cart link can refresh the nav on its own
 
   const ROUTES = [
     [/^\/$/, 'home'],
@@ -13,6 +14,8 @@
     [/^\/register$/, 'register'],
     [/^\/me$/, 'account', { auth: true }],
     [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
+    [/^\/checkout$/, 'checkout', { auth: true }],
+    [/^\/order\/([\w-]+)$/, 'order', { auth: true }],
     [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
   ];
 
@@ -37,6 +40,7 @@
     nav.innerHTML = [
       link('#/', t('nav.restaurants')),
       user ? link('#/me', t('nav.myBookings')) : '',
+      TB.cart.count() ? link('#/checkout', t('nav.cart', { n: TB.cart.count() })) : '',
       user && user.role === 'admin' ? link('#/admin', t('nav.admin')) : '',
       user
         ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
@@ -58,6 +62,7 @@
     const { path, query } = parseHash();
     let user = null;
     try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    navUser = user;
     renderNav(user);
 
     const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);
@@ -90,6 +95,33 @@
     return `<div class="container section">${TB.ui.empty('🍽', text || t('errors.not_found'), '', `<a class="btn btn-primary" href="#/">${esc(t('common.toHome'))}</a>`)}</div>`;
   }
 
+  // Light / dark theme. index.html applies it before first paint; this wires up the toggle.
+  // Without a saved choice the theme follows the system setting.
+  const THEME_KEY = 'tablebook.theme';
+  function initTheme() {
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const saved = () => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } };
+    const apply = (theme) => {
+      root.setAttribute('data-theme', theme);
+      const label = t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark');
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    };
+    apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* storage unavailable */ }
+      apply(next);
+    });
+    media.addEventListener('change', (e) => { if (!saved()) apply(e.matches ? 'dark' : 'light'); });
+    // Theme changed in another tab
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY) apply(e.newValue || (media.matches ? 'dark' : 'light'));
+    });
+  }
+
   function init() {
     TB.i18n.init();
     TB.i18n.apply();
@@ -110,6 +142,9 @@
       const open = document.body.classList.toggle('nav-open');
       toggle.setAttribute('aria-expanded', String(open));
     });
+
+    initTheme();
+    TB.cart.subscribe(() => renderNav(navUser));
 
     try { TB.db.get(); } catch (e) {
       main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;

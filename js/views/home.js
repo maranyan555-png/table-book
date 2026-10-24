@@ -9,7 +9,10 @@
     return `<article class="card venue-card">
       <a href="#/r/${esc(r.id)}" class="venue-media" tabindex="-1" aria-hidden="true">${ui.img(r.image, r.name)}</a>
       <div class="venue-body">
-        <div class="chips">${r.cuisine.map((c) => `<span class="chip">${esc(t('cuisine.' + c))}</span>`).join('')}</div>
+        <div class="venue-top">
+          <div class="chips">${r.cuisine.map((c) => `<span class="chip">${esc(t('cuisine.' + c))}</span>`).join('')}</div>
+          ${r.deliveryOpen ? `<a class="btn btn-delivery btn-sm" href="#/r/${esc(r.id)}?menu=1">${ui.icon('scooter')}${esc(t('delivery.badge'))}</a>` : ''}
+        </div>
         <h3 class="venue-title"><a href="#/r/${esc(r.id)}">${esc(r.name)}</a></h3>
         <p class="venue-meta">${ui.icon('pin')}${esc(t('city.' + r.city))}, ${esc(r.address)}</p>
         <p class="venue-desc">${esc(r.description)}</p>
@@ -18,11 +21,13 @@
             <span>${ui.icon('clock')}${esc(r.open)}–${esc(r.close)}</span>
             <span>${ui.icon('wallet')}${esc(t('venue.avgCheckShort', { v: fmt.money(r.avgCheck) }))}</span>
           </span>
-          <a class="btn btn-primary btn-sm" href="#/r/${esc(r.id)}">${esc(t('venue.book'))}</a>
+          ${r.tableCount ? `<a class="btn btn-primary btn-sm" href="#/r/${esc(r.id)}">${esc(t('venue.book'))}</a>` : ''}
         </div>
       </div>
     </article>`;
   }
+
+  const HERO_PHOTO = 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=70';
 
   TB.views.home = async (ctx) => {
     let saved = {};
@@ -32,6 +37,7 @@
 
     ctx.main.innerHTML = `
       <section class="hero">
+        <img class="hero-photo" src="${HERO_PHOTO}" alt="" aria-hidden="true" decoding="async">
         <div class="container hero-inner">
           <h1>${esc(t('home.title'))}</h1>
           <p class="hero-sub">${esc(t('home.subtitle'))}</p>

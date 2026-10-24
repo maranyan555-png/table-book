@@ -1,6 +1,6 @@
 'use strict';
-// Initial data created on first run. The catalogue starts empty: the first account registered
-// becomes the administrator and adds venues and tables from the admin panel.
+// Initial data created on first run. The catalogue starts empty: the administrator (js/config.js)
+// adds venues, tables and menus from the admin panel.
 // To ship demo venues, add entries to RESTAURANTS in the shape below.
 (function (TB) {
   // { name, city, cuisine: [..], address, description, image, avgCheck, phone, open, close, tables: [[seats, zone], ..] }

@@ -44,7 +44,7 @@
   }
 
   TB.views.account = async (ctx) => {
-    let tab = ctx.query.get('tab') === 'history' ? 'history' : 'upcoming';
+    let tab = ['history', 'orders'].includes(ctx.query.get('tab')) ? ctx.query.get('tab') : 'upcoming';
     const user = ctx.user;
     ctx.main.innerHTML = `
       <div class="container section">
@@ -58,21 +58,29 @@
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="upcoming"></button>
           <button class="tab" role="tab" data-tab="history"></button>
+          <button class="tab" role="tab" data-tab="orders"></button>
         </div>
         <div class="booking-list" id="list"></div>
       </div>`;
 
     async function refresh() {
-      const all = await TB.api.myBookings();
+      const [all, orders] = await Promise.all([TB.api.myBookings(), TB.api.myOrders()]);
       if (!ctx.isCurrent()) return;
       const upcoming = all.filter((b) => b.status === 'confirmed' && b.upcoming);
       const history = all.filter((b) => !(b.status === 'confirmed' && b.upcoming)).reverse();
+      const counts = { upcoming: upcoming.length, history: history.length, orders: orders.length };
       U.$$('.tab', ctx.main).forEach((el) => {
         const on = el.dataset.tab === tab;
         el.classList.toggle('active', on);
         el.setAttribute('aria-selected', on);
-        el.textContent = t('account.' + el.dataset.tab, { n: el.dataset.tab === 'upcoming' ? upcoming.length : history.length });
+        el.textContent = t('account.' + el.dataset.tab, { n: counts[el.dataset.tab] });
       });
+      if (tab === 'orders') {
+        document.getElementById('list').innerHTML = orders.length
+          ? orders.map(TB.delivery.orderCard).join('')
+          : ui.empty('🛵', t('delivery.noOrders'), t('delivery.noOrdersHint'));
+        return;
+      }
       const items = tab === 'upcoming' ? upcoming : history;
       document.getElementById('list').innerHTML = items.length
         ? items.map(bookingCard).join('')
@@ -87,6 +95,8 @@
     document.getElementById('list').addEventListener('click', (e) => {
       const b = e.target.closest('[data-cancel]');
       if (b) cancelFlow(b.dataset.cancel, refresh);
+      const o = e.target.closest('[data-cancel-order]');
+      if (o) TB.delivery.cancelOrderFlow(o.dataset.cancelOrder, refresh);
     });
     document.getElementById('editProfile').addEventListener('click', () => {
       const modal = ui.openModal({

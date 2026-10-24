@@ -25,6 +25,7 @@
     ctx.main.innerHTML = `
       <div class="venue-hero">${ui.img(r.image, r.name)}</div>
       <div class="container venue-page">
+        <div class="venue-main">
         <section class="venue-info">
           <a href="#/" class="back-link">${ui.icon('arrowLeft')}${esc(t('common.allRestaurants'))}</a>
           <div class="chips">${r.cuisine.map((c) => `<span class="chip">${esc(t('cuisine.' + c))}</span>`).join('')}</div>
@@ -38,7 +39,10 @@
             <li>${ui.icon('table')}<div><strong>${esc(t('venue.tables'))}</strong><span>${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))}</span></div></li>
             <li>${ui.icon('calendar')}<div><strong>${esc(t('venue.duration'))}</strong><span>${esc(t('venue.durationInfo', { h: (r.durationMin / 60).toLocaleString() }))}</span></div></li>
           </ul>
+          ${r.deliveryOpen ? `<a class="btn btn-delivery delivery-link" href="#/r/${esc(r.id)}" data-scroll-menu>${ui.icon('scooter')}${esc(t('delivery.orderHome'))}</a>` : ''}
         </section>
+        <div id="menuMount"></div>
+        </div>
 
         <aside class="booking-panel card" aria-labelledby="bookTitle">
           <div class="booking-head">
@@ -92,6 +96,15 @@
           </form>`}
         </aside>
       </div>`;
+
+    const toMenu = ctx.main.querySelector('[data-scroll-menu]');
+    if (toMenu) toMenu.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('menu'); if (m) m.scrollIntoView({ behavior: 'smooth' }); });
+    await TB.delivery.menuSection(ctx, r, document.getElementById('menuMount'));
+    // Came from a card's "Order" button: jump straight to the menu
+    if (ctx.query.get('menu') !== null) {
+      const m = document.getElementById('menu');
+      if (m) requestAnimationFrame(() => m.scrollIntoView());
+    }
 
     if (r.tableCount === 0) return;
     const form = document.getElementById('bookForm');

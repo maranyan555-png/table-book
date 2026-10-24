@@ -6,7 +6,7 @@
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -31,6 +31,7 @@
     el.innerHTML = `
       <div class="stats">
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
+        ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
         ${stat(t('admin.stats.cancelled'), s.cancelled)}
@@ -80,11 +81,13 @@
             <div class="admin-thumb">${ui.img(r.image, r.name)}</div>
             <div class="admin-row-main">
               <strong>${esc(r.name)}</strong> ${r.active ? '' : `<span class="badge badge-cancelled">${esc(t('admin.hidden'))}</span>`}
+              ${r.delivery ? `<span class="badge badge-confirmed">${esc(t('admin.menu.deliveryOn'))}</span>` : ''}
               <div class="muted small">${esc(t('city.' + r.city))} · ${esc(r.cuisine.map((c) => t('cuisine.' + c)).join(', '))} · ${esc(r.open)}–${esc(r.close)}</div>
               <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}</div>
             </div>
             <div class="row-actions">
               <a class="btn btn-ghost btn-sm" href="#/admin/tables/${esc(r.id)}">${ui.icon('table')}${esc(t('admin.tabs.tables'))}</a>
+              <a class="btn btn-ghost btn-sm" href="#/admin/menu/${esc(r.id)}">${ui.icon('plate')}${esc(t('admin.tabs.menu'))}</a>
               <button class="btn btn-ghost btn-sm" data-edit="${esc(r.id)}">${ui.icon('edit')}${esc(t('common.edit'))}</button>
               <button class="btn btn-danger-ghost btn-sm" data-del="${esc(r.id)}" aria-label="${esc(t('common.delete'))}">${ui.icon('trash')}</button>
             </div>
@@ -106,7 +109,7 @@
   }
 
   function restaurantForm(r, done) {
-    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true };
+    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true };
     const opt = (list, cur, prefix) => list.map((x) => `<option value="${x}"${String(x) === String(cur) ? ' selected' : ''}>${esc(prefix ? t(prefix + x) : x)}</option>`).join('');
     const modal = ui.openModal({
       title: r ? t('admin.restaurants.edit') : t('admin.restaurants.add'),
@@ -134,6 +137,7 @@
         <div class="field"><label class="label" for="fSlot">${esc(t('admin.f.slot'))}</label><select class="input" id="fSlot" name="slotMinutes">${[15, 30, 60].map((m) => `<option value="${m}"${m === v.slotMinutes ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
         <div class="field"><label class="label" for="fDur">${esc(t('admin.f.duration'))}</label><select class="input" id="fDur" name="durationMin">${[60, 90, 120, 150, 180, 240].map((m) => `<option value="${m}"${m === v.durationMin ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
         <label class="switch span2"><input type="checkbox" name="active" ${v.active ? 'checked' : ''}><span>${esc(t('admin.f.active'))}</span></label>
+        <label class="switch span2"><input type="checkbox" name="delivery" ${v.delivery ? 'checked' : ''}><span>${esc(t('admin.f.delivery'))}</span></label>
         <div class="modal-actions span2">
           <button type="button" class="btn btn-ghost" data-close>${esc(t('common.cancel'))}</button>
           <button type="submit" class="btn btn-primary">${esc(t('common.save'))}</button>
@@ -301,21 +305,140 @@
         <td>${esc(u.email)}</td>
         <td class="nowrap">${esc(U.formatPhone(u.phone))}</td>
         <td>${esc(u.bookings)}</td>
-        <td><select class="input input-sm" data-role="${esc(u.id)}" ${u.id === meId ? 'disabled' : ''} aria-label="${esc(t('admin.users.role'))}">
-          <option value="user"${u.role === 'user' ? ' selected' : ''}>${esc(t('admin.users.user'))}</option>
-          <option value="admin"${u.role === 'admin' ? ' selected' : ''}>${esc(t('admin.users.admin'))}</option></select></td>
-        <td>${u.id === meId ? '' : `<button class="btn btn-ghost btn-sm" data-block="${esc(u.id)}" data-v="${u.blocked ? '0' : '1'}">${esc(t(u.blocked ? 'admin.users.unblock' : 'admin.users.block'))}</button>`}</td>
+        <td>${esc(t(u.role === 'admin' ? 'admin.users.admin' : 'admin.users.user'))}</td>
+        <td class="row-actions">${u.id === meId ? '' : `<button class="btn btn-ghost btn-sm" data-block="${esc(u.id)}" data-v="${u.blocked ? '0' : '1'}">${esc(t(u.blocked ? 'admin.users.unblock' : 'admin.users.block'))}</button>
+          <button class="btn btn-danger-ghost btn-sm" data-del="${esc(u.id)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>`}</td>
       </tr>`).join('')}</tbody></table></div>`;
     const redraw = () => users(ctx, el);
-    el.querySelectorAll('[data-role]').forEach((s) => s.addEventListener('change', async () => {
-      try { await A().setUserRole(s.dataset.role, s.value); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
-      redraw();
-    }));
     el.querySelectorAll('[data-block]').forEach((b) => b.addEventListener('click', async () => {
       try { await A().setUserBlocked(b.dataset.block, b.dataset.v === '1'); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
       redraw();
     }));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const u = list.find((x) => x.id === b.dataset.del);
+      const ok = await ui.confirmDialog({ title: t('admin.users.deleteTitle'), text: t('admin.users.deleteText', { name: u.name, email: u.email, n: u.bookings }), confirm: t('common.delete'), danger: true });
+      if (!ok) return;
+      try { await A().deleteUser(u.id); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
+      redraw();
+    }));
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, users };
+  // ---------- delivery: menu ----------
+  async function menu(ctx, el) {
+    const rs = await A().restaurants();
+    if (!rs.length) { el.innerHTML = ui.empty('🍽', t('admin.restaurants.empty')); return; }
+    const rid = rs.some((r) => r.id === ctx.params[1]) ? ctx.params[1] : rs[0].id;
+    const r = rs.find((x) => x.id === rid);
+    const list = await A().menu(rid);
+    el.innerHTML = `
+      <div class="section-head wrap">
+        <label class="inline-select"><span class="sr-only">${esc(t('admin.f.restaurant'))}</span>
+          <select class="input" id="rSel">${rs.map((x) => `<option value="${esc(x.id)}"${x.id === rid ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        </label>
+        <button class="btn btn-primary btn-sm" id="addM">${ui.icon('plus')}${esc(t('admin.menu.add'))}</button>
+      </div>
+      ${r.delivery ? '' : `<div class="notice">${esc(t('admin.menu.deliveryOff'))}</div>`}
+      ${list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('admin.f.name'))}</th><th>${esc(t('admin.menu.category'))}</th><th>${esc(t('admin.menu.price'))}</th><th>${esc(t('admin.tables.state'))}</th><th></th></tr></thead>
+        <tbody>${list.map((m) => `<tr>
+          <td><strong>${esc(m.name)}</strong>${m.description ? `<div class="muted small">${esc(m.description)}</div>` : ''}</td>
+          <td>${esc(m.category || '—')}</td>
+          <td class="nowrap">${esc(fmt.money(m.price))}</td>
+          <td>${m.available ? `<span class="badge badge-confirmed">${esc(t('admin.menu.available'))}</span>` : `<span class="badge badge-cancelled">${esc(t('admin.menu.unavailable'))}</span>`}</td>
+          <td class="row-actions">
+            <button class="btn btn-ghost btn-sm" data-edit="${esc(m.id)}">${ui.icon('edit')}<span class="sr-only">${esc(t('common.edit'))}</span></button>
+            <button class="btn btn-danger-ghost btn-sm" data-del="${esc(m.id)}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>
+          </td></tr>`).join('')}</tbody></table></div>` : ui.empty('🥗', t('admin.menu.empty'))}`;
+    const redraw = () => menu(ctx, el);
+    document.getElementById('rSel').addEventListener('change', (e) => ctx.go('/admin/menu/' + e.target.value));
+    document.getElementById('addM').addEventListener('click', () => menuForm(null, rid, list, redraw));
+    el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => menuForm(list.find((x) => x.id === b.dataset.edit), rid, list, redraw)));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const ok = await ui.confirmDialog({ title: t('admin.menu.deleteTitle'), text: t('admin.menu.deleteText'), confirm: t('common.delete'), danger: true });
+      if (!ok) return;
+      try { await A().deleteMenuItem(b.dataset.del); ui.toast(t('common.deleted'), 'success'); redraw(); }
+      catch (err) { ui.showError(err); }
+    }));
+  }
+
+  function menuForm(m, restaurantId, list, done) {
+    const v = m || { name: '', category: '', description: '', price: '', available: true };
+    const cats = [...new Set(list.map((x) => x.category).filter(Boolean))];
+    const modal = ui.openModal({
+      title: m ? t('admin.menu.edit') : t('admin.menu.add'),
+      size: 'modal-sm',
+      body: `<form novalidate>
+        <div class="field"><label class="label" for="mName">${esc(t('admin.f.name'))}</label><input class="input" id="mName" name="name" value="${esc(v.name)}" maxlength="80" required></div>
+        <div class="field"><label class="label" for="mCat">${esc(t('admin.menu.category'))} <span class="muted">${esc(t('common.optional'))}</span></label>
+          <input class="input" id="mCat" name="category" value="${esc(v.category)}" maxlength="40" list="mCats" placeholder="${esc(t('admin.menu.categoryPlaceholder'))}">
+          <datalist id="mCats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
+        <div class="field"><label class="label" for="mDesc">${esc(t('admin.f.description'))} <span class="muted">${esc(t('common.optional'))}</span></label><textarea class="input" id="mDesc" name="description" rows="2" maxlength="300">${esc(v.description)}</textarea></div>
+        <div class="field"><label class="label" for="mPrice">${esc(t('admin.menu.price'))}</label><input class="input" id="mPrice" name="price" type="number" min="1" step="100" value="${esc(v.price)}" required></div>
+        <label class="switch"><input type="checkbox" name="available" ${v.available ? 'checked' : ''}><span>${esc(t('admin.menu.availableLabel'))}</span></label>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">${esc(t('common.save'))}</button></div>
+      </form>`,
+    });
+    const form = modal.querySelector('form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = { ...U.formData(form), restaurantId };
+      if (m) d.id = m.id;
+      try {
+        await ui.busy(form.querySelector('[type=submit]'), () => A().saveMenuItem(d));
+        ui.closeModal();
+        ui.toast(t('common.saved'), 'success');
+        done();
+      } catch (err) { ui.showError(err, form); }
+    });
+  }
+
+  // ---------- delivery: orders ----------
+  const orderFilters = { restaurantId: '', status: '', q: '' };
+  async function orders(ctx, el) {
+    const rs = await A().restaurants();
+    el.innerHTML = `
+      <form class="filters" id="oFilters">
+        <select class="input" name="restaurantId"><option value="">${esc(t('admin.bookings.allRestaurants'))}</option>${rs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
+        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.ORDER_STATUSES.map((s) => `<option value="${s}">${esc(t('orderStatus.' + s))}</option>`).join('')}</select>
+        <input class="input" type="search" name="q" placeholder="${esc(t('admin.orders.search'))}">
+      </form>
+      <p class="muted small" id="oCount"></p>
+      <div id="oList"></div>`;
+    const form = document.getElementById('oFilters');
+    Object.entries(orderFilters).forEach(([k, v]) => { form[k].value = v; });
+    async function refresh() {
+      Object.assign(orderFilters, U.formData(form));
+      const list = await A().orders(orderFilters);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('oCount').textContent = t('admin.orders.count', { n: list.length });
+      document.getElementById('oList').innerHTML = list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('delivery.code'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('delivery.placedAt'))}</th>
+          <th>${esc(t('admin.orders.items'))}</th><th>${esc(t('delivery.total'))}</th><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('admin.bookings.status'))}</th></tr></thead>
+        <tbody>${list.map((o) => `<tr>
+          <td><a class="code" href="#/order/${esc(o.id)}">${esc(o.code)}</a></td>
+          <td>${esc(o.restaurant.name)}</td>
+          <td class="nowrap">${esc(fmt.dateTime(o.createdAt))}</td>
+          <td class="small">${o.items.map((x) => `${esc(x.qty)} × ${esc(x.name)}`).join('<br>')}</td>
+          <td class="nowrap"><strong>${esc(fmt.money(o.total))}</strong><div class="muted small">${esc(t('delivery.pay.' + o.payment))}</div></td>
+          <td>${esc(o.name)}<br><a class="muted small" href="tel:${esc(o.phone)}">${esc(U.formatPhone(o.phone))}</a><div class="small">${esc(o.address)}</div>${o.note ? `<div class="note small" title="${esc(o.note)}">“${esc(o.note)}”</div>` : ''}</td>
+          <td><select class="input input-sm" data-status="${esc(o.id)}" aria-label="${esc(t('admin.bookings.status'))}">
+            ${TB.api.ORDER_STATUSES.map((s) => `<option value="${s}"${s === o.status ? ' selected' : ''}>${esc(t('orderStatus.' + s))}</option>`).join('')}
+          </select></td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('🛵', t('admin.orders.empty'));
+    }
+    form.addEventListener('input', U.debounce(refresh, 200));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('oList').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-status]');
+      if (!sel) return;
+      try {
+        await A().setOrderStatus(sel.dataset.status, sel.value);
+        ui.toast(t('common.saved'), 'success');
+      } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, users };
 })(window.TB);

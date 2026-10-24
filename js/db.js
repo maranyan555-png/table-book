@@ -17,7 +17,13 @@
   }
 
   function empty() {
-    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [] };
+    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [], menu: [], orders: [] };
+  }
+  // Collections added after v1 shipped (delivery): fill them in for existing data
+  function upgrade(d) {
+    if (!Array.isArray(d.menu)) d.menu = [];
+    if (!Array.isArray(d.orders)) d.orders = [];
+    return d;
   }
 
   function read() {
@@ -26,7 +32,7 @@
     if (!raw) return null;
     try {
       const d = JSON.parse(raw);
-      return d && d.version === VERSION ? d : null;
+      return d && d.version === VERSION ? upgrade(d) : null;
     } catch { return null; }
   }
 

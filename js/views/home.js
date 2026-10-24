@@ -73,8 +73,10 @@
 
     const form = document.getElementById('search');
     const results = document.getElementById('results');
+    const dropdowns = [form.city, form.cuisine].map(ui.enhanceSelect);
 
     async function refresh() {
+      dropdowns.forEach((d) => d.sync()); // pills / reset change the selects programmatically
       Object.assign(f, TB.util.formData(form));
       try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); } catch { /* ignore */ }
       const list = await TB.api.listRestaurants(f);
@@ -82,9 +84,14 @@
       document.getElementById('resultsTitle').textContent = t('home.found', { n: list.length });
       document.getElementById('resetFilters').hidden = !(f.q || f.city || f.cuisine);
       TB.util.$$('#pills .pill').forEach((p) => p.classList.toggle('active', p.dataset.cuisine === f.cuisine));
+      const filtered = f.q || f.city || f.cuisine;
+      const isAdmin = ctx.user && ctx.user.role === 'admin';
       results.innerHTML = list.length
         ? list.map(card).join('')
-        : ui.empty('🔍', t('home.noResults'), t('home.noResultsHint'));
+        : filtered
+          ? ui.empty('🔍', t('home.noResults'), t('home.noResultsHint'))
+          : ui.empty('🍽', t('home.noVenues'), t(isAdmin ? 'home.noVenuesAdmin' : 'home.noVenuesHint'),
+            isAdmin ? `<a class="btn btn-primary" href="#/admin/restaurants">${esc(t('admin.restaurants.add'))}</a>` : '');
     }
 
     form.addEventListener('input', TB.util.debounce(refresh, 150));

@@ -60,7 +60,8 @@
   // fn(state) mutates state and returns a result; state is saved only if fn doesn't throw.
   async function transact(fn) {
     const result = await withLock(async () => {
-      const fresh = read() || get();
+      let fresh = read();
+      if (!fresh) { cache = null; fresh = get(); } // storage was cleared elsewhere: start from a fresh seed
       const draft = JSON.parse(JSON.stringify(fresh));
       const r = await fn(draft);
       write(draft);

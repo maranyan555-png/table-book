@@ -20,7 +20,14 @@
       </div>`;
     const body = document.getElementById('adminBody');
     const draw = () => SECTIONS[tab](ctx, body);
-    ctx.onData((src) => { if (src === 'remote') draw().catch(() => {}); });
+    // Any data change (this tab or another) refreshes the open section, so counts never go stale.
+    // Batched: an action that saves and then redraws itself triggers only one extra redraw.
+    let pending = 0;
+    ctx.onData(() => {
+      clearTimeout(pending);
+      pending = setTimeout(() => { if (ctx.isCurrent()) draw().catch(() => {}); }, 50);
+    });
+    ctx.onCleanup(() => clearTimeout(pending));
     await draw();
   };
 

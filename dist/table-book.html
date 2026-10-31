@@ -1492,10 +1492,6 @@ TB.config = {
     return issueCode(p);
   }
 
-  function pendingRegistration() {
-    const p = readPending();
-    return p ? { email: p.email } : null;
-  }
   function cancelRegistration() { writePending(null); }
 
   async function confirmRegistration(code) {
@@ -2135,7 +2131,7 @@ TB.config = {
 
   TB.api = {
     CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, MAX_QTY, MAX_DAYS_AHEAD,
-    register, resendCode, pendingRegistration, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
+    register, resendCode, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
     listRestaurants, getRestaurant, filters,
     slots, tablesAt,
     createBooking, myBookings, getBooking, cancelBooking,
@@ -2899,6 +2895,8 @@ TB.config = {
 
   TB.views.register = async (ctx) => {
     if (ctx.user) return ctx.go(nextPath(ctx));
+    // Every visit (including a reload of the code step) starts from the form; an unfinished registration is dropped
+    TB.api.cancelRegistration();
     const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
     ctx.main.innerHTML = shell(t('auth.registerTitle'), t('auth.registerSub'), `
       <form id="authForm" novalidate>
@@ -2932,9 +2930,6 @@ TB.config = {
         codeStep(ctx, sent);
       } catch (err) { ui.showError(err, form); }
     });
-    // Came back (e.g. reloaded) in the middle of confirming: go straight to the code step
-    const pending = TB.api.pendingRegistration();
-    if (pending) codeStep(ctx, pending);
   };
 
   // Step 2 of registration: enter the 6-digit code sent to the email
@@ -3181,7 +3176,14 @@ TB.config = {
       </div>`;
     const body = document.getElementById('adminBody');
     const draw = () => SECTIONS[tab](ctx, body);
-    ctx.onData((src) => { if (src === 'remote') draw().catch(() => {}); });
+    // Any data change (this tab or another) refreshes the open section, so counts never go stale.
+    // Batched: an action that saves and then redraws itself triggers only one extra redraw.
+    let pending = 0;
+    ctx.onData(() => {
+      clearTimeout(pending);
+      pending = setTimeout(() => { if (ctx.isCurrent()) draw().catch(() => {}); }, 50);
+    });
+    ctx.onCleanup(() => clearTimeout(pending));
     await draw();
   };
 

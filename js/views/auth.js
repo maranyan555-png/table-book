@@ -51,6 +51,8 @@
 
   TB.views.register = async (ctx) => {
     if (ctx.user) return ctx.go(nextPath(ctx));
+    // Every visit (including a reload of the code step) starts from the form; an unfinished registration is dropped
+    TB.api.cancelRegistration();
     const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
     ctx.main.innerHTML = shell(t('auth.registerTitle'), t('auth.registerSub'), `
       <form id="authForm" novalidate>
@@ -84,9 +86,6 @@
         codeStep(ctx, sent);
       } catch (err) { ui.showError(err, form); }
     });
-    // Came back (e.g. reloaded) in the middle of confirming: go straight to the code step
-    const pending = TB.api.pendingRegistration();
-    if (pending) codeStep(ctx, pending);
   };
 
   // Step 2 of registration: enter the 6-digit code sent to the email

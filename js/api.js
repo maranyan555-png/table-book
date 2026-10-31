@@ -103,10 +103,6 @@
     return issueCode(p);
   }
 
-  function pendingRegistration() {
-    const p = readPending();
-    return p ? { email: p.email } : null;
-  }
   function cancelRegistration() { writePending(null); }
 
   async function confirmRegistration(code) {
@@ -746,7 +742,7 @@
 
   TB.api = {
     CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, MAX_QTY, MAX_DAYS_AHEAD,
-    register, resendCode, pendingRegistration, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
+    register, resendCode, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
     listRestaurants, getRestaurant, filters,
     slots, tablesAt,
     createBooking, myBookings, getBooking, cancelBooking,

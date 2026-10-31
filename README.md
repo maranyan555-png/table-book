@@ -14,7 +14,7 @@ powershell -ExecutionPolicy Bypass -File serve.ps1
 
 ## Ադմին
 
-Ադմինը մեկն է. նրա մուտքանունն ու գաղտնաբառի hash-ը `js/config.js`-ում են։ Մուտք՝ սովորական «Մուտք» էջից։ Փոխել․
+Ադմինը մեկն է. նրա մուտքանունն ու գաղտնաբառի hash-ը `js/config.js`-ում են։ Ադմինի վահանակի հասցեն՝ http://localhost:8080/admin (մուտք գործած չլինելու դեպքում նախ կբացվի «Մուտք» էջը)։ Ֆայլը առանց սերվերի բացելիս հասցեն `table-book.html#/admin` է։ Փոխել մուտքանունն ու գաղտնաբառը․
 
 ```
 powershell -ExecutionPolicy Bypass -File set-admin-password.ps1

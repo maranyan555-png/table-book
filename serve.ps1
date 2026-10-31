@@ -18,7 +18,10 @@ try {
     $res = $ctx.Response
     try {
       $rel = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
-      if ($rel -eq '') { $rel = 'index.html' }
+      # /admin/ -> /admin, so the page's relative css/js paths keep resolving from the site root
+      if ($rel -eq 'admin/') { $res.Redirect('/admin'); $res.Close(); continue }
+      # /admin opens the site; the app then shows the admin panel
+      if ($rel -eq '' -or $rel -eq 'admin') { $rel = 'index.html' }
       $file = [IO.Path]::GetFullPath((Join-Path $root $rel))
       $ext = [IO.Path]::GetExtension($file).ToLower()
       if ($file.StartsWith($root) -and (Test-Path $file -PathType Leaf) -and $mime.ContainsKey($ext) -and $rel -notmatch '(^|/)_legacy/') {

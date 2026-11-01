@@ -17,12 +17,13 @@
   }
 
   function empty() {
-    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [], menu: [], orders: [] };
+    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [], menu: [], orders: [], penalties: [] };
   }
-  // Collections added after v1 shipped (delivery): fill them in for existing data
+  // Collections added after v1 shipped (delivery, penalties): fill them in for existing data
   function upgrade(d) {
     if (!Array.isArray(d.menu)) d.menu = [];
     if (!Array.isArray(d.orders)) d.orders = [];
+    if (!Array.isArray(d.penalties)) d.penalties = [];
     return d;
   }
 
@@ -46,11 +47,15 @@
   }
 
   // Read-only snapshot. Callers must not mutate it.
+  // Seeders: the catalogue on first run, the admin account on every load (see js/seed.js).
   function get() {
     if (!cache) cache = read();
     if (!cache) {
       cache = empty();
       if (TB.seed) TB.seed(cache);
+      if (TB.seedAdmin) TB.seedAdmin(cache);
+      write(cache);
+    } else if (TB.seedAdmin && TB.seedAdmin(cache)) {
       write(cache);
     }
     return cache;

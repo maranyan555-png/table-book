@@ -87,12 +87,14 @@
                 <label class="label" for="bNote">${esc(t('booking.note'))} <span class="muted">${esc(t('common.optional'))}</span></label>
                 <textarea class="input" id="bNote" name="note" rows="2" maxlength="300" placeholder="${esc(t('booking.notePlaceholder'))}"></textarea>
               </div>` : ''}
-              <div class="summary" id="summary"></div>
-              ${user
-                ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn">${esc(t('booking.submit'))}</button>`
-                : `<a class="btn btn-primary btn-block btn-lg" id="loginToBook" href="#/login">${esc(t('booking.loginToBook'))}</a>
-                   <p class="muted center small">${esc(t('booking.loginHint'))}</p>`}
             </div>
+            <!-- Always visible: the button stays disabled (with a hint above it) until a time and table are chosen -->
+            <div class="summary" id="summary"></div>
+            ${r.cancelFee ? `<p class="hint cancel-policy">${esc(t('booking.cancelPolicy', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(r.cancelFee) }))}</p>` : ''}
+            ${user
+              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(t('booking.submit'))}</button>`
+              : `<a class="btn btn-primary btn-block btn-lg" id="loginToBook" href="#/login">${esc(t('booking.loginToBook'))}</a>
+                 <p class="muted center small">${esc(t('booking.loginHint'))}</p>`}
           </form>`}
         </aside>
       </div>`;
@@ -108,6 +110,11 @@
 
     if (r.tableCount === 0) return;
     const form = document.getElementById('bookForm');
+    // Unpaid penalty: booking is blocked until the venue marks it paid — say so before the customer fills the form
+    if (user) {
+      const notice = TB.penaltyNotice(await TB.api.myPenalties());
+      if (notice && ctx.isCurrent()) form.insertAdjacentHTML('beforebegin', notice);
+    }
 
     function renderDays() {
       const chips = [];
@@ -150,6 +157,8 @@
       const contact = document.getElementById('contactBlock');
       if (!state.time) {
         field.hidden = true; contact.hidden = true;
+        state.tableId = null;
+        renderSummary();
         return;
       }
       state.tables = await TB.api.tablesAt(r.id, state.date, state.time, state.guests);
@@ -179,9 +188,9 @@
     }
 
     function renderSummary() {
-      const tb = state.tables.find((x) => x.id === state.tableId);
+      const tb = state.time ? state.tables.find((x) => x.id === state.tableId) : null;
       const box = document.getElementById('summary');
-      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t('booking.pickTable'))}</p>`; }
+      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>`; }
       else {
         box.innerHTML = `<dl>
           <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</dd></div>
@@ -262,6 +271,14 @@
     const timer = setInterval(() => loadSlots().catch(() => {}), 60000);
     ctx.onCleanup(() => clearInterval(timer));
 
+    // No date in the link and nothing free today (e.g. late evening): open on the first day that has free times
+    if (!ctx.query.get('date')) {
+      for (let i = 0; i < DAY_CHIPS; i++) {
+        const d = U.addDays(today, i);
+        if ((await TB.api.slots(r.id, d, state.guests)).some((s) => s.free)) { state.date = d; break; }
+      }
+      if (!ctx.isCurrent()) return;
+    }
     renderDays();
     await loadSlots();
   };

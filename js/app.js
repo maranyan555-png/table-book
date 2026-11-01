@@ -20,7 +20,7 @@
     [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
   ];
 
-  // Served from the site root (serve.ps1 / hosting), the admin panel has a clean address: /admin.
+  // Served from the site root (server.js / hosting), the admin panel has a clean address: /admin.
   // Everything else — and the whole app when the file is opened directly — uses #/ routes.
   const ROOT_MODE = location.protocol.startsWith('http') && /^\/(admin\/?)?$/.test(location.pathname);
   const onAdminPath = () => ROOT_MODE && /^\/admin\/?$/.test(location.pathname);

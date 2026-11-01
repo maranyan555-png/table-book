@@ -1,10 +1,11 @@
 'use strict';
 // Site configuration.
 // admin: the only administrator account: login + PBKDF2-SHA256 hash of its password.
-// Set or change it with:  powershell -ExecutionPolicy Bypass -File set-admin-password.ps1
+// The admin seeder (js/seed.js) creates this account on start and keeps it in sync with these values.
+// Set or change it with:  npm run set-admin
 // null = not set, nobody can open the admin panel.
 TB.config = {
-  admin: { login: 'admin', hash: '3eVW9U59LudDKPB2mLaWNKkiTAfzQsTsUFp1FDlSIA0=', salt: '3i1npNzsbszNX6ICACEYjA==' },
+  admin: { login: 'admin', hash: '+811xQzz4doFfxiGgqr+QBQgIln+ehwdVYslzd/1dOc=', salt: 'kNwrasQtfckGuN7LmNrHGg==' },
   // true = test mode: the registration confirmation code is shown on screen, no email is sent.
   // Set to false once a real email/SMS service sends the codes.
   testCodes: true,

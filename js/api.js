@@ -8,6 +8,8 @@
   const SESSION_DAYS = 14;
   const MAX_DAYS_AHEAD = 60;
   const LEAD_MINUTES = 15; // can't book a slot starting sooner than this
+  const LATE_CANCEL_HOURS = 2; // a customer cancelling closer than this to the booking time pays the venue's penalty
+  const PENALTY_STATUSES = ['unpaid', 'paid', 'waived'];
   const PBKDF2_ITER = 150000;
 
   const CUISINES = ['armenian', 'european', 'italian', 'georgian', 'asian', 'cafe', 'grill', 'fish', 'vegan', 'bakery'];
@@ -52,8 +54,8 @@
     const u = (state || db.get()).users.find((x) => x.id === s.userId);
     return u && !u.blocked ? u : null;
   }
-  // The only administrator is the account set in js/config.js (login + password hash). Its user record
-  // stores the hash it signed in with, so changing the password in config revokes old sessions.
+  // The only administrator is the account seeded from js/config.js (js/seed.js). Its record carries the
+  // config hash, so changing the password in config revokes it until the seeder updates it on next load.
   const adminCfg = () => (TB.config && TB.config.admin) || null;
   const isAdmin = (u) => !!(u && adminCfg() && u.email === adminCfg().login && u.adminKey === adminCfg().hash);
   const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: isAdmin(u) ? 'admin' : 'user', createdAt: u.createdAt };
@@ -132,33 +134,13 @@
   async function login(input) {
     const email = str(input.email, 120).toLowerCase();
     const password = String(input.password || '');
-    const cfg = adminCfg();
-    if (cfg && email === cfg.login) return adminLogin(cfg, password);
-    const u = db.get().users.find((x) => x.email === email);
+    const u = db.get().users.find((x) => x.email === email); // the admin account is seeded (js/seed.js)
     // Hash even when the user doesn't exist, so timing doesn't reveal registered emails
     const { hash } = await hashPassword(password, u ? u.salt : 'AAAAAAAAAAAAAAAAAAAAAA==');
     if (!u || !safeEqual(hash, u.hash)) fail('invalid_credentials');
     if (u.blocked) fail('blocked');
     startSession(u.id);
     return publicUser(u);
-  }
-
-  // Admin login is checked against js/config.js; the admin's user record is created on first sign-in
-  async function adminLogin(cfg, password) {
-    const { hash } = await hashPassword(password, cfg.salt);
-    if (!safeEqual(hash, cfg.hash)) fail('invalid_credentials');
-    const user = await db.transact((s) => {
-      let u = s.users.find((x) => x.email === cfg.login);
-      if (!u) {
-        u = { id: U.randomId('u'), name: 'Ադմին', email: cfg.login, phone: '', createdAt: new Date().toISOString() };
-        s.users.push(u);
-      }
-      s.users.forEach((x) => { if (x !== u) { x.role = 'user'; delete x.adminKey; } });
-      Object.assign(u, { role: 'admin', adminKey: cfg.hash, blocked: false });
-      return u;
-    });
-    startSession(user.id);
-    return publicUser(user);
   }
 
   async function logout() { localStorage.removeItem(SESSION_KEY); }
@@ -291,10 +273,19 @@
   }
 
   // ---------- bookings ----------
+  // Penalty the customer would owe for cancelling this booking right now (0 = free cancellation)
+  function lateCancelFee(r, b) {
+    const startsAt = new Date(b.date + 'T' + b.time).getTime();
+    const fee = r ? Math.max(0, Math.round(Number(r.cancelFee) || 0)) : 0;
+    return fee && b.status === 'confirmed' && startsAt - Date.now() < LATE_CANCEL_HOURS * 3600000 ? fee : 0;
+  }
+  const unpaidPenalties = (s, userId) => s.penalties.filter((p) => p.userId === userId && p.status === 'unpaid');
+
   function bookingView(s, b) {
     const r = s.restaurants.find((x) => x.id === b.restaurantId);
     const t = s.tables.find((x) => x.id === b.tableId);
     const u = s.users.find((x) => x.id === b.userId);
+    const p = s.penalties.find((x) => x.bookingId === b.id);
     const startsAt = new Date(b.date + 'T' + b.time).getTime();
     return {
       ...clone(b),
@@ -303,6 +294,8 @@
       user: u ? { id: u.id, name: u.name, email: u.email } : null,
       upcoming: startsAt + b.durationMin * 60000 > Date.now(),
       canCancel: b.status === 'confirmed' && startsAt > Date.now(),
+      cancelFeeNow: lateCancelFee(r, b),
+      penalty: p ? { amount: p.amount, status: p.status } : null,
     };
   }
 
@@ -322,6 +315,7 @@
 
     return db.transact((s) => {
       const user = requireUser(s);
+      if (unpaidPenalties(s, user.id).length) fail('unpaid_penalty');
       const r = getRestaurantOrFail(s, input.restaurantId);
       if (!slotTimes(r, date).includes(time)) fail('slot_unavailable');
       const t = s.tables.find((x) => x.id === input.tableId && x.restaurantId === r.id);
@@ -368,11 +362,34 @@
       if (!b || (b.userId !== u.id && !isAdmin(u))) fail('not_found');
       if (b.status !== 'confirmed') fail('not_cancellable');
       if (!isAdmin(u) && new Date(b.date + 'T' + b.time).getTime() <= Date.now()) fail('not_cancellable');
+      const byVenue = isAdmin(u) && b.userId !== u.id;
+      // The customer cancelling late owes the venue's penalty; a cancellation by the venue is always free
+      const r = s.restaurants.find((x) => x.id === b.restaurantId);
+      const fee = byVenue ? 0 : lateCancelFee(r, b);
       b.status = 'cancelled';
       b.cancelledAt = new Date().toISOString();
-      b.cancelledBy = isAdmin(u) && b.userId !== u.id ? 'admin' : 'user';
+      b.cancelledBy = byVenue ? 'admin' : 'user';
+      if (fee) {
+        s.penalties.push({
+          id: U.randomId('p'), userId: b.userId, bookingId: b.id, restaurantId: b.restaurantId, restaurantName: r.name,
+          bookingCode: b.code, amount: fee, reason: 'late_cancel', status: 'unpaid', createdAt: b.cancelledAt,
+        });
+      }
       return bookingView(s, b);
     });
+  }
+
+  // ---------- penalties ----------
+  function penaltyView(s, p) {
+    const u = s.users.find((x) => x.id === p.userId);
+    return { ...clone(p), user: u ? { id: u.id, name: u.name, email: u.email, phone: u.phone } : null };
+  }
+
+  async function myPenalties() {
+    const s = db.get();
+    const u = requireUser(s);
+    return s.penalties.filter((p) => p.userId === u.id).map((p) => penaltyView(s, p))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   // ---------- delivery ----------
@@ -478,6 +495,7 @@
         upcoming: upcoming.length,
         cancelled: s.bookings.filter((b) => b.status === 'cancelled').length,
         newOrders: s.orders.filter((o) => o.status === 'new').length,
+        unpaidPenalties: s.penalties.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0),
         next: upcoming.map((b) => bookingView(s, b)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6),
       };
     },
@@ -510,6 +528,7 @@
         durationMin: Number(input.durationMin),
         active: !!input.active,
         delivery: !!input.delivery,
+        cancelFee: Math.round(Number(input.cancelFee) || 0),
       };
       if (data.name.length < 2) fail('validation', { field: 'name', msg: 'name_short' });
       if (!CITIES.includes(data.city)) fail('validation', { field: 'city', msg: 'required' });
@@ -521,6 +540,7 @@
       if (![15, 30, 60].includes(data.slotMinutes)) fail('validation', { field: 'slotMinutes', msg: 'required' });
       if (!(data.durationMin >= 30 && data.durationMin <= 360)) fail('validation', { field: 'durationMin', msg: 'duration_invalid' });
       if (data.avgCheck < 0) fail('validation', { field: 'avgCheck', msg: 'required' });
+      if (!(data.cancelFee >= 0 && data.cancelFee <= 1_000_000)) fail('validation', { field: 'cancelFee', msg: 'price_invalid' });
       if (data.image && !/^(https:\/\/|data:image\/)/.test(data.image)) fail('validation', { field: 'image', msg: 'image_invalid' });
       const { open, close } = hours(data);
       if (close - open < data.durationMin) fail('validation', { field: 'close', msg: 'hours_short' });
@@ -635,10 +655,15 @@
       });
     },
 
-    async users() {
+    // Search matches name, email or phone (phone with or without spaces, +374 or 0XX)
+    async users(f = {}) {
       const s = db.get();
       requireAdmin(s);
-      return s.users.map((u) => ({
+      const q = str(f.q, 80).toLowerCase();
+      const qDigits = q.replace(/\D/g, '');
+      const qPhone = /^0\d+$/.test(qDigits) ? '374' + qDigits.slice(1) : qDigits;
+      return s.users.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+        || (qPhone.length >= 3 && (u.phone || '').replace(/\D/g, '').includes(qPhone))).map((u) => ({
         ...publicUser(u), blocked: !!u.blocked,
         bookings: s.bookings.filter((b) => b.userId === u.id).length,
       })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -664,7 +689,31 @@
         s.users = s.users.filter((x) => x.id !== id);
         s.bookings = s.bookings.filter((b) => b.userId !== id);
         s.orders = s.orders.filter((o) => o.userId !== id);
+        s.penalties = s.penalties.filter((p) => p.userId !== id);
         return true;
+      });
+    },
+
+    // ----- penalties -----
+    async penalties(f = {}) {
+      const s = db.get();
+      requireAdmin(s);
+      return s.penalties
+        .filter((p) => !f.status || p.status === f.status)
+        .map((p) => penaltyView(s, p))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    // paid = the customer paid the venue; waived = the venue forgave it. Either one unblocks booking.
+    async setPenaltyStatus(id, status) {
+      if (!PENALTY_STATUSES.includes(status)) fail('validation', { field: 'status', msg: 'required' });
+      return db.transact((s) => {
+        requireAdmin(s);
+        const p = s.penalties.find((x) => x.id === id);
+        if (!p) fail('not_found');
+        p.status = status;
+        p.settledAt = status === 'unpaid' ? null : new Date().toISOString();
+        return penaltyView(s, p);
       });
     },
 
@@ -741,11 +790,11 @@
   };
 
   TB.api = {
-    CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, MAX_QTY, MAX_DAYS_AHEAD,
+    CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, PENALTY_STATUSES, MAX_QTY, MAX_DAYS_AHEAD, LATE_CANCEL_HOURS,
     register, resendCode, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
     listRestaurants, getRestaurant, filters,
     slots, tablesAt,
-    createBooking, myBookings, getBooking, cancelBooking,
+    createBooking, myBookings, getBooking, cancelBooking, myPenalties,
     menu, createOrder, myOrders, getOrder, cancelOrder,
     admin,
   };

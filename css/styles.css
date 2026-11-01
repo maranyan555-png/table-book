@@ -416,6 +416,8 @@ textarea.input { resize: vertical; min-height: 44px; }
 .tab { padding: 10px 16px; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 .tab:hover { color: var(--text); text-decoration: none; }
 .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+/* Admin has many sections: wrap onto a second row instead of hiding tabs off to the side */
+.admin-tabs { flex-wrap: wrap; overflow-x: visible; }
 .booking-list { display: grid; gap: 14px; }
 .booking-card { display: flex; overflow: hidden; }
 .booking-thumb { width: 160px; flex: none; background: var(--surface-2); }
@@ -448,6 +450,13 @@ textarea.input { resize: vertical; min-height: 44px; }
 .confirm-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 0 24px 24px; }
 .confirm-actions .ic { width: 16px; height: 16px; }
 @media (max-width: 520px) { .confirm-grid { grid-template-columns: 1fr; } }
+
+/* ---------- late-cancellation penalties ---------- */
+.penalty-notice { border-left-color: var(--danger); background: var(--danger-soft); }
+.penalty-notice ul { margin: 6px 0 0; padding-left: 18px; }
+.penalty-notice .code { font-size: .8rem; }
+.penalty-warn { color: var(--danger); }
+.cancel-policy { margin: 8px 0 12px; }
 
 /* ---------- delivery ---------- */
 .venue-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
@@ -521,6 +530,7 @@ table.data tr:hover td { background: color-mix(in srgb, var(--surface-2) 50%, tr
 table.data .input-sm { min-width: 130px; }
 .note { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr auto; gap: 8px; margin-bottom: 8px; }
+#uFilters { grid-template-columns: minmax(0, 420px); }
 @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
 .inline-select { min-width: 240px; }
 .danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; flex-wrap: wrap; }

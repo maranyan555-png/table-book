@@ -4,3 +4,4 @@ _legacy/
 Thumbs.db
 .DS_Store
 .tools/
+node_modules/

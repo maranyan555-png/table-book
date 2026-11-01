@@ -6,7 +6,7 @@
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -39,6 +39,7 @@
       <div class="stats">
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
         ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
+        <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
         ${stat(t('admin.stats.cancelled'), s.cancelled)}
@@ -90,7 +91,7 @@
               <strong>${esc(r.name)}</strong> ${r.active ? '' : `<span class="badge badge-cancelled">${esc(t('admin.hidden'))}</span>`}
               ${r.delivery ? `<span class="badge badge-confirmed">${esc(t('admin.menu.deliveryOn'))}</span>` : ''}
               <div class="muted small">${esc(t('city.' + r.city))} · ${esc(r.cuisine.map((c) => t('cuisine.' + c)).join(', '))} · ${esc(r.open)}–${esc(r.close)}</div>
-              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}</div>
+              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.cancelFee ? ` · ${esc(t('admin.penalties.feeShort', { v: fmt.money(r.cancelFee) }))}` : ''}</div>
             </div>
             <div class="row-actions">
               <a class="btn btn-ghost btn-sm" href="#/admin/tables/${esc(r.id)}">${ui.icon('table')}${esc(t('admin.tabs.tables'))}</a>
@@ -116,7 +117,7 @@
   }
 
   function restaurantForm(r, done) {
-    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true };
+    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, cancelFee: 0 };
     const opt = (list, cur, prefix) => list.map((x) => `<option value="${x}"${String(x) === String(cur) ? ' selected' : ''}>${esc(prefix ? t(prefix + x) : x)}</option>`).join('');
     const modal = ui.openModal({
       title: r ? t('admin.restaurants.edit') : t('admin.restaurants.add'),
@@ -139,6 +140,8 @@
           </div></div>
         <div class="field"><label class="label" for="fPhone">${esc(t('venue.phone'))}</label><input class="input" id="fPhone" name="phone" type="tel" value="${esc(v.phone ? U.formatPhone(v.phone) : '')}" placeholder="+374 XX XXX XXX"></div>
         <div class="field"><label class="label" for="fAvg">${esc(t('admin.f.avgCheck'))}</label><input class="input" id="fAvg" name="avgCheck" type="number" min="0" step="500" value="${esc(v.avgCheck)}"></div>
+        <div class="field span2" data-field="cancelFee"><label class="label" for="fFee">${esc(t('admin.f.cancelFee'))}</label><input class="input" id="fFee" name="cancelFee" type="number" min="0" step="500" value="${esc(v.cancelFee || 0)}">
+          <small class="hint">${esc(t('admin.f.cancelFeeHint', { h: TB.api.LATE_CANCEL_HOURS }))}</small></div>
         <div class="field"><label class="label" for="fOpen">${esc(t('admin.f.open'))}</label><input class="input" id="fOpen" name="open" type="time" value="${esc(v.open)}"></div>
         <div class="field"><label class="label" for="fClose">${esc(t('admin.f.close'))}</label><input class="input" id="fClose" name="close" type="time" value="${esc(v.close)}"></div>
         <div class="field"><label class="label" for="fSlot">${esc(t('admin.f.slot'))}</label><select class="input" id="fSlot" name="slotMinutes">${[15, 30, 60].map((m) => `<option value="${m}"${m === v.slotMinutes ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
@@ -302,32 +305,52 @@
   }
 
   // ---------- users ----------
+  const userFilters = { q: '' };
   async function users(ctx, el) {
-    const list = await A().users();
     const meId = ctx.user.id;
-    el.innerHTML = `<div class="table-wrap"><table class="data">
-      <thead><tr><th>${esc(t('auth.name'))}</th><th>${esc(t('auth.email'))}</th><th>${esc(t('auth.phone'))}</th><th>${esc(t('admin.users.bookings'))}</th><th>${esc(t('admin.users.role'))}</th><th></th></tr></thead>
-      <tbody>${list.map((u) => `<tr>
-        <td><strong>${esc(u.name)}</strong>${u.id === meId ? ` <span class="muted small">(${esc(t('admin.users.you'))})</span>` : ''}${u.blocked ? ` <span class="badge badge-cancelled">${esc(t('admin.users.blocked'))}</span>` : ''}<div class="muted small">${esc(fmt.dateTime(u.createdAt))}</div></td>
-        <td>${esc(u.email)}</td>
-        <td class="nowrap">${esc(U.formatPhone(u.phone))}</td>
-        <td>${esc(u.bookings)}</td>
-        <td>${esc(t(u.role === 'admin' ? 'admin.users.admin' : 'admin.users.user'))}</td>
-        <td class="row-actions">${u.id === meId ? '' : `<button class="btn btn-ghost btn-sm" data-block="${esc(u.id)}" data-v="${u.blocked ? '0' : '1'}">${esc(t(u.blocked ? 'admin.users.unblock' : 'admin.users.block'))}</button>
-          <button class="btn btn-danger-ghost btn-sm" data-del="${esc(u.id)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>`}</td>
-      </tr>`).join('')}</tbody></table></div>`;
-    const redraw = () => users(ctx, el);
-    el.querySelectorAll('[data-block]').forEach((b) => b.addEventListener('click', async () => {
-      try { await A().setUserBlocked(b.dataset.block, b.dataset.v === '1'); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
-      redraw();
-    }));
-    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
-      const u = list.find((x) => x.id === b.dataset.del);
+    el.innerHTML = `
+      <form class="filters" id="uFilters" role="search">
+        <input class="input" type="search" name="q" placeholder="${esc(t('admin.users.search'))}" aria-label="${esc(t('admin.users.search'))}" autocomplete="off">
+      </form>
+      <p class="muted small" id="uCount"></p>
+      <div id="uList"></div>`;
+    const form = document.getElementById('uFilters');
+    form.q.value = userFilters.q;
+    let list = [];
+    async function refresh() {
+      userFilters.q = form.q.value;
+      list = await A().users(userFilters);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('uCount').textContent = t('admin.users.count', { n: list.length });
+      document.getElementById('uList').innerHTML = list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('auth.name'))}</th><th>${esc(t('auth.email'))}</th><th>${esc(t('auth.phone'))}</th><th>${esc(t('admin.users.bookings'))}</th><th>${esc(t('admin.users.role'))}</th><th></th></tr></thead>
+        <tbody>${list.map((u) => `<tr>
+          <td><strong>${esc(u.name)}</strong>${u.id === meId ? ` <span class="muted small">(${esc(t('admin.users.you'))})</span>` : ''}${u.blocked ? ` <span class="badge badge-cancelled">${esc(t('admin.users.blocked'))}</span>` : ''}<div class="muted small">${esc(fmt.dateTime(u.createdAt))}</div></td>
+          <td>${esc(u.email)}</td>
+          <td class="nowrap">${esc(U.formatPhone(u.phone))}</td>
+          <td>${esc(u.bookings)}</td>
+          <td>${esc(t(u.role === 'admin' ? 'admin.users.admin' : 'admin.users.user'))}</td>
+          <td class="row-actions">${u.id === meId ? '' : `<button class="btn btn-ghost btn-sm" data-block="${esc(u.id)}" data-v="${u.blocked ? '0' : '1'}">${esc(t(u.blocked ? 'admin.users.unblock' : 'admin.users.block'))}</button>
+            <button class="btn btn-danger-ghost btn-sm" data-del="${esc(u.id)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>`}</td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('🔍', t('admin.users.notFound'));
+    }
+    form.addEventListener('input', U.debounce(refresh, 200));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('uList').addEventListener('click', async (e) => {
+      const block = e.target.closest('[data-block]');
+      if (block) {
+        try { await A().setUserBlocked(block.dataset.block, block.dataset.v === '1'); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
+        return refresh();
+      }
+      const del = e.target.closest('[data-del]');
+      if (!del) return;
+      const u = list.find((x) => x.id === del.dataset.del);
       const ok = await ui.confirmDialog({ title: t('admin.users.deleteTitle'), text: t('admin.users.deleteText', { name: u.name, email: u.email, n: u.bookings }), confirm: t('common.delete'), danger: true });
       if (!ok) return;
       try { await A().deleteUser(u.id); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
-      redraw();
-    }));
+      refresh();
+    });
+    await refresh();
   }
 
   // ---------- delivery: menu ----------
@@ -447,5 +470,55 @@
     await refresh();
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, users };
+  // ---------- penalties ----------
+  const penaltyFilters = { status: 'unpaid' };
+  async function penalties(ctx, el) {
+    el.innerHTML = `
+      <form class="filters" id="pFilters">
+        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.PENALTY_STATUSES.map((s) => `<option value="${s}">${esc(t('penaltyStatus.' + s))}</option>`).join('')}</select>
+      </form>
+      <p class="muted small">${esc(t('admin.penalties.hint', { h: TB.api.LATE_CANCEL_HOURS }))}</p>
+      <div id="pList"></div>`;
+    const form = document.getElementById('pFilters');
+    form.status.value = penaltyFilters.status;
+    async function refresh() {
+      penaltyFilters.status = form.status.value;
+      const list = await A().penalties(penaltyFilters);
+      if (!ctx.isCurrent()) return;
+      const total = list.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0);
+      document.getElementById('pList').innerHTML = list.length ? `
+        ${total ? `<p><strong>${esc(t('admin.penalties.unpaidTotal', { v: fmt.money(total) }))}</strong></p>` : ''}
+        <div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.code'))}</th><th>${esc(t('admin.penalties.date'))}</th>
+          <th>${esc(t('admin.penalties.amount'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
+        <tbody>${list.map((p) => `<tr>
+          <td>${p.user ? `${esc(p.user.name)}<div class="muted small">${esc(p.user.email)}</div>` : '—'}</td>
+          <td>${esc(p.restaurantName)}</td>
+          <td><span class="code">${esc(p.bookingCode)}</span></td>
+          <td class="nowrap">${esc(fmt.dateTime(p.createdAt))}</td>
+          <td class="nowrap"><strong>${esc(fmt.money(p.amount))}</strong></td>
+          <td>${penaltyBadge(p.status)}</td>
+          <td class="row-actions">${p.status === 'unpaid'
+            ? `<button class="btn btn-primary btn-sm" data-set="${esc(p.id)}" data-v="paid">${esc(t('admin.penalties.markPaid'))}</button>
+               <button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="waived">${esc(t('admin.penalties.waive'))}</button>`
+            : `<button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="unpaid">${esc(t('admin.penalties.reopen'))}</button>`}</td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('✅', t('admin.penalties.empty'));
+    }
+    form.addEventListener('change', refresh);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('pList').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-set]');
+      if (!b) return;
+      try { await A().setPenaltyStatus(b.dataset.set, b.dataset.v); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  function penaltyBadge(status) {
+    const cls = { unpaid: 'badge-cancelled', paid: 'badge-confirmed', waived: 'badge-completed' }[status];
+    return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
+  }
+
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, users };
 })(window.TB);

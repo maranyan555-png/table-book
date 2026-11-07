@@ -545,8 +545,6 @@ table.data .input-sm { min-width: 130px; }
 #uFilters { grid-template-columns: minmax(0, 420px); }
 @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
 .inline-select { min-width: 240px; }
-.danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; flex-wrap: wrap; }
-.danger-zone p { margin: 2px 0 0; }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .form-grid .span2 { grid-column: 1 / -1; }
@@ -1130,15 +1128,6 @@ TB.i18n.register('hy', {
       items: 'Ուտեստներ',
       customer: 'Հաճախորդ',
       empty: 'Պատվերներ չկան',
-    },
-    data: {
-      title: 'Տվյալներ',
-      text: 'Տվյալները պահվում են այս բրաուզերում։ Կարող եք ներբեռնել պահուստային պատճեն կամ վերականգնել սկզբնական վիճակը։',
-      export: 'Ներբեռնել JSON',
-      reset: 'Վերականգնել սկզբնական տվյալները',
-      resetText: 'Կջնջվեն բոլոր օգտատերերը, ամրագրումները և փոփոխությունները։ Հետ շրջել հնարավոր չէ։',
-      resetConfirm: 'Այո, ջնջել ամեն ինչ',
-      resetDone: 'Տվյալները վերականգնված են',
     },
   },
   validation: {
@@ -2460,31 +2449,7 @@ TB.i18n.register('hy', {
         ${stat(t('admin.stats.users'), s.users)}
       </div>
       <div class="section-head"><h2>${esc(t('admin.nextBookings'))}</h2><a class="btn btn-ghost btn-sm" href="#/admin/bookings">${esc(t('admin.allBookings'))}</a></div>
-      ${s.next.length ? bookingsTable(s.next, false) : ui.empty('📅', t('admin.noBookings'))}
-      <div class="card danger-zone">
-        <div><strong>${esc(t('admin.data.title'))}</strong><p class="muted small">${esc(t('admin.data.text'))}</p></div>
-        <div class="row-actions">
-          <button class="btn btn-ghost btn-sm" id="exportBtn">${esc(t('admin.data.export'))}</button>
-          <button class="btn btn-danger-ghost btn-sm" id="resetBtn">${esc(t('admin.data.reset'))}</button>
-        </div>
-      </div>`;
-    document.getElementById('exportBtn').addEventListener('click', async () => {
-      const data = await A().exportData();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `table-book-${U.today()}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    });
-    document.getElementById('resetBtn').addEventListener('click', async () => {
-      const ok = await ui.confirmDialog({ title: t('admin.data.reset'), text: t('admin.data.resetText'), confirm: t('admin.data.resetConfirm'), danger: true });
-      if (!ok) return;
-      try { await TB.api.admin.resetData(); } catch (err) { ui.showError(err); return; }
-      await TB.api.logout();
-      ui.toast(t('admin.data.resetDone'), 'success');
-      ctx.go('/');
-    });
+      ${s.next.length ? bookingsTable(s.next, false) : ui.empty('📅', t('admin.noBookings'))}`;
   }
 
   // ---------- restaurants ----------

@@ -785,11 +785,6 @@
         return orderView(s, o);
       });
     },
-
-    async exportData() { const s = db.get(); requireAdmin(s); return clone({ ...s, users: s.users.map(({ hash, salt, adminKey, ...u }) => u) }); },
-
-    // Wipes all data and starts over from the seed (demo venues + the admin account)
-    async resetData() { requireAdmin(db.get()); await db.reset(); },
   };
 
   TB.api = {

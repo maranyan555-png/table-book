@@ -48,31 +48,7 @@
         ${stat(t('admin.stats.users'), s.users)}
       </div>
       <div class="section-head"><h2>${esc(t('admin.nextBookings'))}</h2><a class="btn btn-ghost btn-sm" href="#/admin/bookings">${esc(t('admin.allBookings'))}</a></div>
-      ${s.next.length ? bookingsTable(s.next, false) : ui.empty('📅', t('admin.noBookings'))}
-      <div class="card danger-zone">
-        <div><strong>${esc(t('admin.data.title'))}</strong><p class="muted small">${esc(t('admin.data.text'))}</p></div>
-        <div class="row-actions">
-          <button class="btn btn-ghost btn-sm" id="exportBtn">${esc(t('admin.data.export'))}</button>
-          <button class="btn btn-danger-ghost btn-sm" id="resetBtn">${esc(t('admin.data.reset'))}</button>
-        </div>
-      </div>`;
-    document.getElementById('exportBtn').addEventListener('click', async () => {
-      const data = await A().exportData();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `table-book-${U.today()}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    });
-    document.getElementById('resetBtn').addEventListener('click', async () => {
-      const ok = await ui.confirmDialog({ title: t('admin.data.reset'), text: t('admin.data.resetText'), confirm: t('admin.data.resetConfirm'), danger: true });
-      if (!ok) return;
-      try { await TB.api.admin.resetData(); } catch (err) { ui.showError(err); return; }
-      await TB.api.logout();
-      ui.toast(t('admin.data.resetDone'), 'success');
-      ctx.go('/');
-    });
+      ${s.next.length ? bookingsTable(s.next, false) : ui.empty('📅', t('admin.noBookings'))}`;
   }
 
   // ---------- restaurants ----------

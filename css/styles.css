@@ -533,8 +533,6 @@ table.data .input-sm { min-width: 130px; }
 #uFilters { grid-template-columns: minmax(0, 420px); }
 @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
 .inline-select { min-width: 240px; }
-.danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; flex-wrap: wrap; }
-.danger-zone p { margin: 2px 0 0; }
 
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .form-grid .span2 { grid-column: 1 / -1; }

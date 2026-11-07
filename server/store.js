@@ -141,8 +141,13 @@ function fromRows(db) {
 }
 
 // ---------- database ----------
+// file: the SQLite database. Its text copy for git is database/data.sql for the default file,
+// or <name>.data.sql next to any other file (e.g. a test database).
 function open(file = path.join(DIR, 'table-book.db')) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  const dataFile = path.resolve(file) === path.resolve(DIR, 'table-book.db')
+    ? path.join(DIR, 'data.sql')
+    : file.replace(/\.db$/i, '') + '.data.sql';
   const db = new DatabaseSync(file);
   db.exec('PRAGMA foreign_keys = ON');
   db.exec('PRAGMA journal_mode = WAL'); // readers don't wait for the writer
@@ -164,6 +169,56 @@ function open(file = path.join(DIR, 'table-book.db')) {
   }
 
   function load() { return fromRows(db); }
+
+  // ---------- data.sql: the data as text, for git ----------
+  // The .db file is binary and holds login sessions, so it stays out of git. Instead, after every change
+  // all data (no sessions) is written to data.sql, one INSERT per row in a fixed order, so it diffs well.
+  // On start, if data.sql differs from the database (e.g. it came with `git pull`), it is loaded.
+  const sqlValue = (v) => (v === null || v === undefined ? 'NULL'
+    : typeof v === 'number' || typeof v === 'bigint' ? String(v)
+    : `'${String(v).replace(/'/g, "''")}'`);
+  function dumpSql() {
+    const out = [
+      '-- Table-Book data, written by the server after every change (server/store.js). Kept in git:',
+      '-- on another computer `git pull` + `npm start` loads it. Login sessions are not included.',
+      '-- Contains users\' password hashes: keep the repository private.',
+      '',
+    ];
+    for (const t of TABLES) {
+      const rows = db.prepare(`SELECT ${t.cols.join(', ')} FROM ${t.name} ORDER BY ${t.key.join(', ')}`).all();
+      if (!rows.length) continue;
+      out.push(`-- ${t.name}`);
+      for (const r of rows) out.push(`INSERT INTO ${t.name} (${t.cols.join(', ')}) VALUES (${t.cols.map((c) => sqlValue(r[c])).join(', ')});`);
+      out.push('');
+    }
+    return out.join('\n');
+  }
+  const norm = (s) => s.replace(/\r\n/g, '\n').trim();
+  function writeDataFile() {
+    if (!dataFile) return;
+    const text = dumpSql();
+    let old = null;
+    try { old = fs.readFileSync(dataFile, 'utf8'); } catch { /* none yet */ }
+    if (old === null || norm(old) !== norm(text)) fs.writeFileSync(dataFile, text + '\n');
+  }
+  // Replaces all data with data.sql (sessions stay); returns true if it loaded something
+  function readDataFile() {
+    if (!dataFile || !fs.existsSync(dataFile)) return false;
+    const text = fs.readFileSync(dataFile, 'utf8');
+    if (norm(text) === norm(dumpSql())) return false;
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const t of [...TABLES].reverse()) db.exec(`DELETE FROM ${t.name}`);
+      db.exec(text);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw new Error(`${path.basename(dataFile)} could not be loaded, the database was not changed: ${e.message}`);
+    }
+    return true;
+  }
+  const imported = readDataFile();
+  writeDataFile();
 
   // Writes the difference between two states in one transaction (all or nothing)
   function save(prev, next) {
@@ -188,15 +243,17 @@ function open(file = path.join(DIR, 'table-book.db')) {
       db.exec('ROLLBACK');
       throw e;
     }
+    writeDataFile();
   }
 
-  // Wipe all site data (admin "restore initial data"); sessions stay
+  // Wipe all site data; sessions stay
   function clear() {
     db.exec('BEGIN IMMEDIATE');
     try {
       for (const t of [...TABLES].reverse()) db.exec(`DELETE FROM ${t.name}`);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
+    writeDataFile();
   }
 
   // ---------- sessions (login cookie → { userId, exp }) ----------
@@ -212,7 +269,7 @@ function open(file = path.join(DIR, 'table-book.db')) {
     prune(days) { sOld.run(new Date(Date.now() - days * 864e5).toISOString()); },
   };
 
-  return { load, save, clear, sessions, close: () => db.close(), file };
+  return { load, save, clear, sessions, close: () => db.close(), file, dataFile, imported };
 }
 
 module.exports = { open, toRows, fromRows };

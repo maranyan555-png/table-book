@@ -6,7 +6,7 @@ Thumbs.db
 .tools/
 node_modules/
 
-# Live database (users, logins): never commit. Rebuild an empty one with `npm run db`.
+# Live database (binary, with login sessions): never commit. Its text copy database/data.sql IS committed.
 database/*.db
 database/*.db-wal
 database/*.db-shm

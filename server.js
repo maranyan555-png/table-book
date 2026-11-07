@@ -75,4 +75,7 @@ server.on('error', (e) => {
   process.exit(1);
 });
 
-server.listen(PORT, HOST, () => console.log(`Table-Book: http://${HOST}:${PORT}/  (database: ${path.relative(ROOT, app.store.file)})  (Ctrl+C to stop)`));
+server.listen(PORT, HOST, () => {
+  if (app.store.imported) console.log(`Loaded the data from ${path.relative(ROOT, app.store.dataFile)} (it was newer than the database).`);
+  console.log(`Table-Book: http://${HOST}:${PORT}/  (database: ${path.relative(ROOT, app.store.file)})  (Ctrl+C to stop)`);
+});

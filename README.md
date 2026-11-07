@@ -31,6 +31,15 @@ npm start
 - Փոփոխությունները (ամրագրում, պատվեր) բոլոր բաց էջերում երևում են անմիջապես (`GET /api/events`)։
 - Այլ ֆայլով գործարկել (օր.՝ թեստերի համար)՝ `node server.js --db=path/to/test.db`։
 
+### Տվյալները մի համակարգչից մյուսը (git-ով)
+
+`table-book.db`-ն git-ում չէ (երկուական ֆայլ է և պարունակում է մուտքերը)։ Փոխարենը սերվերը **ամեն փոփոխությունից հետո** բոլոր տվյալները գրում է **`database/data.sql`** տեքստային ֆայլում (մուտքերի session-ները՝ ոչ), որը git-ում է․
+
+1. Համակարգիչ A՝ `git add database/data.sql`, `git commit`, `git push`։
+2. Համակարգիչ B՝ `git pull`, հետո `npm start`. սերվերը տեսնում է, որ `data.sql`-ը տարբեր է, և բեռնում է այն իր բազայում («Loaded the data from database/data.sql»)։
+
+Ամեն անգամ աշխատեք մեկ համակարգչով. եթե երկուսում էլ փոփոխություններ արվեն մինչև pull, git-ը `data.sql`-ում կցույց տա կոնֆլիկտ։ `data.sql`-ում կան օգտատերերի գաղտնաբառերի hash-երը, ուստի repository-ն պահեք **private**։
+
 ## Ադմին
 
 Ադմինը մեկն է. նրա մուտքանունն ու գաղտնաբառի hash-ը `js/config.js`-ում են։ Ադմինի հաշիվը ստեղծում է **seeder**-ը (`js/seed.js`, `TB.seedAdmin`)՝ կայքի ամեն բեռնման ժամանակ. եթե հաշիվը չկա, ստեղծում է, իսկ եթե `config.js`-ում գաղտնաբառը փոխվել է, թարմացնում է։ Գրանցվել պետք չէ, ադմինը մտնում է սովորական «Մուտք» էջից։ Ադմինի վահանակի հասցեն՝ http://localhost:3000/admin (մուտք գործած չլինելու դեպքում նախ կբացվի «Մուտք» էջը)։ Փոխել մուտքանունն ու գաղտնաբառը (հետո վերագործարկեք սերվերը)․
@@ -69,7 +78,8 @@ scripts/set-admin-password.js — ադմինի մուտքանուն/գաղտնա
 scripts/make-seed-sql.js — database/seed.sql-ը js/seed.js-ից (npm run seed-sql)
 database/schema.sql   — տվյալների բազայի սխեման (SQLite / PostgreSQL / MySQL)
 database/seed.sql     — փորձնական տվյալներ՝ 8 վայր, սեղաններ, մենյու
-database/table-book.db — պատրաստի SQLite բազա (npm run db)
+database/table-book.db — աշխատող SQLite բազա (git-ում չէ)
+database/data.sql     — բազայի տեքստային պատճենը git-ի համար (սերվերը թարմացնում է ինքը)
 scripts/make-db.js    — database/table-book.db-ի ստեղծում
 package.json          — npm հրամաններ
 ```

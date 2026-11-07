@@ -222,6 +222,8 @@ textarea.input { resize: vertical; min-height: 44px; }
 .badge-completed { background: var(--surface-2); color: var(--muted); }
 .badge-no_show { background: var(--warn-soft); color: var(--warn); }
 .badge-past { background: var(--surface-2); color: var(--muted); }
+.badge-pending_payment { background: var(--warn-soft); color: var(--warn); }
+.badge-expired { background: var(--surface-2); color: var(--muted); }
 .code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 600; font-size: .88rem; letter-spacing: .04em; background: var(--surface-2); padding: 2px 8px; border-radius: 6px; }
 
 /* ---------- home ---------- */
@@ -403,6 +405,23 @@ textarea.input { resize: vertical; min-height: 44px; }
 .auth-card { width: 100%; max-width: 440px; padding: 32px 28px; }
 .auth-foot { margin: 16px 0 0; text-align: center; font-size: .92rem; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; }
+/* registration: first + last name side by side, required marks, show/hide password */
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 420px) { .field-row { grid-template-columns: 1fr; } }
+.req { color: var(--danger); font-weight: 700; }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { padding-right: 46px; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 34px; height: 34px; padding: 7px;
+  display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.pw-toggle:hover { color: var(--text); background: var(--surface-2); }
+.pw-toggle svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pw-match { color: var(--danger); }
+.pw-match.ok { color: var(--success); }
+.remember { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; margin: 4px 0 2px; }
+.remember input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+.remember-hint { display: block; margin-bottom: 16px; }
 .link-btn:hover { text-decoration: underline; }
 /* registration confirmation code */
 .code-input { text-align: center; font-size: 1.6rem; font-weight: 700; letter-spacing: .5em; padding-left: calc(14px + .5em); }
@@ -451,12 +470,20 @@ textarea.input { resize: vertical; min-height: 44px; }
 .confirm-actions .ic { width: 16px; height: 16px; }
 @media (max-width: 520px) { .confirm-grid { grid-template-columns: 1fr; } }
 
-/* ---------- late-cancellation penalties ---------- */
-.penalty-notice { border-left-color: var(--danger); background: var(--danger-soft); }
-.penalty-notice ul { margin: 6px 0 0; padding-left: 18px; }
-.penalty-notice .code { font-size: .8rem; }
-.penalty-warn { color: var(--danger); }
-.cancel-policy { margin: 8px 0 12px; }
+/* ---------- booking deposits ---------- */
+.summary-policy { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: .85rem; }
+.summary-policy ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; color: var(--muted); }
+.deposit-warn { color: var(--danger); }
+.pay-box { padding: 20px 24px; border-bottom: 1px dashed var(--border); display: grid; gap: 10px; }
+.pay-box p { margin: 0; }
+.pay-box .notice { margin: 0; }
+.pay-amount { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pay-amount strong { font-size: 1.6rem; }
+#holdLeft { font-variant-numeric: tabular-nums; }
+/* reminder of the cancellation rules before confirming a booking */
+.remind { margin: 14px 0 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: .9rem; }
+.remind ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.remind .deposit-warn { margin: 10px 0 0; font-weight: 600; }
 
 /* ---------- delivery ---------- */
 .venue-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }

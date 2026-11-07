@@ -140,7 +140,7 @@
     });
   }
 
-  function init() {
+  async function init() {
     TB.i18n.init();
     TB.i18n.apply();
     document.getElementById('year').textContent = new Date().getFullYear();
@@ -171,7 +171,9 @@
       go('/admin');
     });
 
-    try { TB.db.get(); } catch (e) {
+    // Load the data first: from the server's SQLite database, or this browser's storage without a server
+    main.innerHTML = '<div class="page-loading"><span class="spinner"></span></div>';
+    try { await TB.db.load(); } catch (e) {
       main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
       return;
     }

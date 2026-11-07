@@ -151,8 +151,38 @@
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     arrowLeft: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
     scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l2-6H14M14 6h2.5l2.5 5M3 13.5h7l1.5 3.5"/><path d="M4 9h5v4.5"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.7 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   };
   const icon = (name, cls = 'ic') => `<span class="${cls}" aria-hidden="true">${icons[name] || ''}</span>`;
+
+  // ---------- show / hide password ----------
+  // Adds an eye button inside every password field under `root`: shows what was typed, and hides it again
+  function passwordToggles(root) {
+    root.querySelectorAll('input[type="password"]').forEach((input) => {
+      const wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      const update = () => {
+        const shown = input.type === 'text';
+        btn.innerHTML = icons[shown ? 'eyeOff' : 'eye'];
+        btn.setAttribute('aria-label', t(shown ? 'auth.hidePassword' : 'auth.showPassword'));
+        btn.title = btn.getAttribute('aria-label');
+        btn.setAttribute('aria-pressed', String(shown));
+      };
+      btn.addEventListener('click', () => {
+        input.type = input.type === 'password' ? 'text' : 'password';
+        update();
+        input.focus();
+      });
+      wrap.appendChild(btn);
+      update();
+    });
+  }
 
   // ---------- custom dropdown ----------
   // Native <select> popups can't be styled (white list on most devices), so the select stays in the
@@ -252,5 +282,5 @@
     return api;
   }
 
-  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons };
+  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons, passwordToggles };
 })(window.TB);

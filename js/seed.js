@@ -21,10 +21,13 @@
 
   // Ends this browser's session if it belongs to `userId` (same key as the session in js/api.js)
   function signOutIf(userId) {
-    try {
-      const s = JSON.parse(localStorage.getItem('tablebook.session') || 'null');
-      if (s && s.userId === userId) localStorage.removeItem('tablebook.session');
-    } catch { /* storage unavailable */ }
+    // "Remember me" sessions live in localStorage, browser-only ones in sessionStorage
+    for (const store of [localStorage, sessionStorage]) {
+      try {
+        const s = JSON.parse(store.getItem('tablebook.session') || 'null');
+        if (s && s.userId === userId) store.removeItem('tablebook.session');
+      } catch { /* storage unavailable */ }
+    }
   }
 
   // Creates the admin account if it's missing and keeps it matching js/config.js (login + password hash),

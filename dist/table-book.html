@@ -1,0 +1,3437 @@
+<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Table-Book</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 13h16M10 13v9M22 13v9M13 9h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+  <style>
+/* Table-Book — minimal, card-based, responsive */
+:root {
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f1efea;
+  --text: #1c1b19;
+  --muted: #6b6862;
+  --border: #e6e2da;
+  --primary: #0f766e;
+  --primary-hover: #0d5f59;
+  --primary-soft: #e3f2ef;
+  --on-primary: #ffffff;
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --on-accent: #ffffff;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --warn: #a16207;
+  --warn-soft: #fdf4dc;
+  --success: #15803d;
+  --success-soft: #e5f5ea;
+  --shadow: 0 1px 2px rgba(28, 27, 25, .05), 0 4px 16px rgba(28, 27, 25, .06);
+  --shadow-lg: 0 10px 40px rgba(28, 27, 25, .16);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font: 'Noto Sans Armenian', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+}
+/* Dark theme: follows the system unless the user picked a theme (html[data-theme]) */
+:root[data-theme="dark"] {
+  --bg: #121211;
+  --surface: #1c1c1a;
+  --surface-2: #262623;
+  --text: #f1efe9;
+  --muted: #a19d94;
+  --border: #33322e;
+  --primary: #2bb3a3;
+  --primary-hover: #4cc6b7;
+  --primary-soft: #16302d;
+  --on-primary: #06201d;
+  --accent: #c2410c;
+  --accent-hover: #ea580c;
+  --on-accent: #ffffff;
+  --danger: #f87171;
+  --danger-soft: #3a1c1c;
+  --warn: #facc15;
+  --warn-soft: #352d10;
+  --success: #4ade80;
+  --success-soft: #15301f;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+  --shadow-lg: 0 10px 40px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121211;
+    --surface: #1c1c1a;
+    --surface-2: #262623;
+    --text: #f1efe9;
+    --muted: #a19d94;
+    --border: #33322e;
+    --primary: #2bb3a3;
+    --primary-hover: #4cc6b7;
+    --primary-soft: #16302d;
+    --on-primary: #06201d;
+    --accent: #c2410c;
+    --accent-hover: #ea580c;
+    --on-accent: #ffffff;
+    --danger: #f87171;
+    --danger-soft: #3a1c1c;
+    --warn: #facc15;
+    --warn-soft: #352d10;
+    --success: #4ade80;
+    --success-soft: #15301f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+    --shadow-lg: 0 10px 40px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  font-family: var(--font); font-size: 16px; line-height: 1.55;
+  background: var(--bg); color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+body.no-scroll { overflow: hidden; }
+img { max-width: 100%; display: block; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 .4em; letter-spacing: -.01em; }
+h1 { font-size: clamp(1.6rem, 3.5vw, 2.3rem); }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.08rem; }
+p { margin: 0 0 1em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--surface); padding: 8px 12px; border-radius: 8px; }
+.skip-link:focus { left: 8px; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+
+.container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { .container { padding: 0 24px; } }
+.section { padding-top: 32px; padding-bottom: 48px; }
+.narrow { max-width: 720px; }
+.main { flex: 1; outline: none; }
+
+/* icons */
+.ic { display: inline-flex; width: 18px; height: 18px; flex: none; }
+.ic svg, .icon-btn svg, .brand-mark svg, .empty-icon svg, .confirm-icon svg {
+  width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- top bar ---------- */
+.topbar { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--border); }
+.topbar-inner { display: flex; align-items: center; gap: 16px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1.15rem; }
+.brand:hover { text-decoration: none; }
+.brand-mark { width: 32px; height: 32px; display: inline-flex; }
+.brand-mark rect { fill: var(--primary); stroke: none; }
+.brand-mark path { stroke: var(--on-primary); stroke-width: 2.4; }
+.brand-name span { color: var(--primary); }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.nav-link { color: var(--muted); padding: 8px 12px; border-radius: 999px; font-weight: 500; font-size: .95rem; }
+.nav-link:hover { color: var(--text); background: var(--surface-2); text-decoration: none; }
+.nav-link.active { color: var(--text); background: var(--surface-2); }
+.nav-user { display: inline-flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; font-size: .92rem; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: inline-grid; place-items: center; font-weight: 700; }
+.nav-user-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn.nav-toggle { display: none; }
+.theme-toggle { flex: none; color: var(--text); }
+.theme-toggle .ic-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .ic-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .ic-moon { display: none; }
+
+@media (max-width: 860px) {
+  .icon-btn.nav-toggle { display: inline-grid; }
+  .theme-toggle { margin-left: auto; }
+  .nav {
+    position: fixed; inset: 64px 0 auto 0; flex-direction: column; align-items: stretch; gap: 2px;
+    background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 16px 16px; box-shadow: var(--shadow-lg);
+    transform: translateY(-8px); opacity: 0; pointer-events: none; transition: .18s ease;
+  }
+  .nav-open .nav { transform: none; opacity: 1; pointer-events: auto; }
+  .nav-link { border-radius: var(--radius-sm); padding: 12px; }
+  .nav-user { padding: 12px; }
+  .nav .btn { margin-top: 4px; }
+}
+
+/* ---------- buttons & inputs ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 18px; border-radius: 999px; border: 1px solid transparent;
+  font-weight: 600; font-size: .95rem; line-height: 1.2; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s, transform .05s;
+}
+.btn:hover { text-decoration: none; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-delivery { background: var(--accent); color: var(--on-accent); }
+.btn-delivery:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-delivery .ic { width: 18px; height: 18px; }
+.btn-delivery .ic svg { stroke-width: 2; }
+.btn-danger-ghost { background: transparent; border-color: var(--border); color: var(--danger); }
+.btn-danger-ghost:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+.btn-sm { padding: 7px 14px; font-size: .88rem; }
+.btn-lg { padding: 14px 22px; font-size: 1rem; }
+.btn-block { width: 100%; }
+.btn .ic { width: 16px; height: 16px; }
+.icon-btn {
+  width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 9px;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 1.2rem; line-height: 1;
+}
+.icon-btn:hover:not(:disabled) { background: var(--surface-2); }
+.icon-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.page-loading { display: grid; place-items: center; padding: 80px 0; color: var(--muted); }
+.page-loading .spinner { width: 28px; height: 28px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .9rem; }
+.label .ic { width: 16px; height: 16px; color: var(--muted); }
+.input {
+  width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--surface); transition: border-color .15s, box-shadow .15s;
+}
+.input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+textarea.input { resize: vertical; min-height: 44px; }
+.input-sm { padding: 7px 10px; font-size: .9rem; }
+.hint { color: var(--muted); font-size: .82rem; }
+.has-error .input { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: .85rem; font-weight: 500; }
+.notice { background: var(--primary-soft); color: var(--text); padding: 12px 14px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: .92rem; border-left: 3px solid var(--primary); }
+
+.switch { display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 16px; font-size: .95rem; }
+.switch input { width: 40px; height: 22px; appearance: none; background: var(--border); border-radius: 999px; position: relative; cursor: pointer; transition: .15s; flex: none; margin: 0; }
+.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked { background: var(--primary); }
+.switch input:checked::after { left: 21px; }
+
+/* ---------- cards & chips ---------- */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chip { font-size: .76rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); }
+.badge { display: inline-block; font-size: .76rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.badge-confirmed { background: var(--success-soft); color: var(--success); }
+.badge-cancelled { background: var(--danger-soft); color: var(--danger); }
+.badge-completed { background: var(--surface-2); color: var(--muted); }
+.badge-no_show { background: var(--warn-soft); color: var(--warn); }
+.badge-past { background: var(--surface-2); color: var(--muted); }
+.code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 600; font-size: .88rem; letter-spacing: .04em; background: var(--surface-2); padding: 2px 8px; border-radius: 6px; }
+
+/* ---------- home ---------- */
+.hero { position: relative; background: radial-gradient(1200px 400px at 10% -10%, var(--primary-soft), transparent 60%), var(--bg); border-bottom: 1px solid var(--border); }
+/* restaurant photo on the right, fading into the background behind the text */
+.hero-photo {
+  position: absolute; top: 0; right: 0; width: 58%; height: 100%; object-fit: cover; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, .35) 30%, #000 75%); mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, .35) 30%, #000 75%);
+}
+.hero-inner { position: relative; padding-top: 56px; padding-bottom: 44px; }
+.hero h1 { max-width: 560px; font-size: clamp(1.6rem, 3.4vw, 2.2rem); }
+.hero-sub { color: var(--muted); max-width: 520px; font-size: .98rem; }
+.search {
+  position: relative; z-index: 5;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin-top: 20px; max-width: 780px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 6px; box-shadow: var(--shadow);
+}
+.search-field { display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 12px; font-size: .95rem; background: var(--surface-2); transition: box-shadow .15s; }
+.search-field .ic { color: var(--muted); }
+.search-field input, .search-field select { flex: 1; min-width: 0; width: 100%; text-overflow: ellipsis; border: 0; background: transparent; padding: 10px 0; outline: none; }
+.search-field:focus-within { box-shadow: 0 0 0 2px var(--primary); }
+/* custom dropdown (city / cuisine) */
+.dd { position: relative; padding: 0; background: transparent; }
+.dd:hover { background: var(--surface-2); }
+.dd > .ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.dd-open { z-index: 3; box-shadow: 0 0 0 2px var(--primary); }
+.dd-btn {
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 38px;
+  background: transparent; border: 0; color: var(--text); cursor: pointer; text-align: left; border-radius: inherit;
+}
+.dd-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.dd-caret { color: var(--muted); }
+.dd-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { width: 18px; height: 18px; flex: none; transition: transform .2s; }
+.dd-caret svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dd-open .dd-caret { transform: rotate(180deg); }
+.dd-list {
+  position: absolute; top: calc(100% + 8px); left: 0; min-width: 100%; width: max-content; max-width: min(320px, calc(100vw - 32px));
+  max-height: 300px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; z-index: 10;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; color: var(--text);
+  box-shadow: var(--shadow-lg); animation: dd-in .16s ease; scrollbar-width: thin;
+}
+.dd:last-child .dd-list { left: auto; right: 0; }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-6px); } }
+.dd-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: .95rem; white-space: nowrap; }
+.dd-opt.dd-active { background: var(--surface-2); }
+.dd-opt[aria-selected="true"] { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.dd-check { width: 18px; height: 18px; flex: none; }
+.dd-check svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cuisine-pills { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.pill { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: .88rem; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+.pill:hover { border-color: var(--primary); }
+.pill.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+@media (max-width: 720px) {
+  .search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .search-q { grid-column: 1 / -1; }
+  /* photo becomes a banner above the text */
+  .hero-photo {
+    position: static; display: block; width: 100%; height: 200px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+  .hero-inner { padding-top: 0; margin-top: -24px; padding-bottom: 32px; }
+}
+@media (max-width: 480px) {
+  .search { grid-template-columns: minmax(0, 1fr); }
+}
+
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.section-head.wrap { flex-wrap: wrap; }
+.section-head h2 { margin: 0; }
+.grid.venues { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; }
+.venue-card { overflow: hidden; display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
+.venue-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.venue-media { aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-2); }
+/* cuisine tags on the left, delivery button on the right */
+.venue-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.venue-top .chips { margin-bottom: 0; }
+.venue-top .chip { white-space: nowrap; }
+.venue-top .btn { flex: none; padding: 4px 10px; gap: 5px; font-size: .78rem; }
+.venue-top .btn .ic { width: 14px; height: 14px; }
+.venue-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.venue-card:hover .venue-media img { transform: scale(1.04); }
+.venue-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; }
+.venue-title { margin-bottom: 4px; }
+.venue-title a { color: var(--text); }
+.venue-meta { display: flex; align-items: flex-start; gap: 6px; color: var(--muted); font-size: .9rem; margin-bottom: 8px; }
+.venue-meta .ic { width: 16px; height: 16px; margin-top: 3px; }
+.venue-desc { font-size: .92rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.venue-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.venue-facts { display: flex; flex-direction: column; gap: 2px; font-size: .84rem; color: var(--muted); }
+.venue-facts span { display: inline-flex; align-items: center; gap: 6px; }
+.venue-facts .ic { width: 14px; height: 14px; }
+
+/* ---------- empty state ---------- */
+.empty { text-align: center; padding: 48px 16px; grid-column: 1 / -1; }
+.empty-icon { font-size: 2.4rem; margin-bottom: 8px; }
+
+/* ---------- restaurant page ---------- */
+.venue-hero { height: clamp(200px, 34vw, 360px); overflow: hidden; background: var(--surface-2); }
+.venue-hero img { width: 100%; height: 100%; object-fit: cover; }
+.venue-page { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start; margin-top: -48px; position: relative; padding-bottom: 48px; }
+.venue-info { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.back-link { display: inline-flex; align-items: center; gap: 4px; font-size: .9rem; margin-bottom: 12px; color: var(--muted); }
+.back-link .ic { width: 16px; height: 16px; }
+.lead { color: var(--muted); font-size: 1.02rem; }
+.facts { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.facts li { display: flex; gap: 12px; align-items: flex-start; }
+.facts li > .ic { width: 38px; height: 38px; padding: 9px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.facts strong { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.booking-panel { padding: 22px; position: sticky; top: 80px; }
+.booking-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.booking-head h2 { margin: 0; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 700; color: var(--success); background: var(--success-soft); padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 60%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+
+.day-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; line-height: 1.2; }
+.day span { font-size: .68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.day strong { font-size: 1.05rem; }
+.day small { font-size: .66rem; color: var(--muted); }
+.day:hover { border-color: var(--primary); }
+.day.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.day.active span, .day.active small { color: inherit; opacity: .85; }
+.stepper { display: inline-flex; align-items: center; gap: 12px; }
+.stepper output { min-width: 80px; text-align: center; font-weight: 600; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; padding: 2px; }
+.slot { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 600; line-height: 1.2; }
+.slot small { font-size: .68rem; font-weight: 500; color: var(--success); }
+.slot:hover:not(:disabled) { border-color: var(--primary); }
+.slot:disabled { cursor: not-allowed; opacity: .5; text-decoration: line-through; }
+.slot:disabled small { color: var(--muted); }
+.slot.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.slot.active small { color: inherit; }
+
+.tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; }
+.tbl { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; text-align: center; line-height: 1.25; }
+.tbl strong { font-size: .9rem; }
+.tbl small { font-size: .72rem; color: var(--muted); }
+.tbl em { font-style: normal; font-size: .7rem; font-weight: 700; }
+.tbl-free em { color: var(--success); }
+.tbl-busy em { color: var(--danger); }
+.tbl-small em, .tbl-inactive em { color: var(--muted); }
+.tbl:disabled { cursor: not-allowed; opacity: .55; background: var(--surface-2); }
+.tbl-free:hover { border-color: var(--primary); }
+.tbl.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px var(--primary-soft); }
+/* tiny table drawing: chairs around a top */
+.tbl-shape { position: relative; width: 46px; height: 30px; margin-bottom: 6px; border-radius: 6px; background: color-mix(in srgb, var(--muted) 30%, transparent); display: flex; flex-wrap: wrap; justify-content: space-around; align-content: space-between; padding: 0 4px; }
+.tbl-shape i { width: 8px; height: 5px; border-radius: 3px; background: var(--muted); margin: -6px 0; }
+.tbl-free .tbl-shape { background: color-mix(in srgb, var(--success) 25%, transparent); }
+.tbl-free .tbl-shape i { background: var(--success); }
+.tbl-busy .tbl-shape { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.tbl-busy .tbl-shape i { background: var(--danger); }
+.tbl.active .tbl-shape i { background: var(--primary); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: .76rem; color: var(--muted); margin-top: 4px; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -6px; }
+.lg-free { background: var(--success); }
+.lg-busy { background: var(--danger); }
+.lg-small { background: var(--muted); }
+.summary { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+.summary p { margin: 0; }
+.summary dl { margin: 0; display: grid; gap: 6px; }
+.summary dl div { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; font-weight: 600; text-align: right; }
+
+@media (max-width: 980px) {
+  .venue-page { grid-template-columns: 1fr; margin-top: -32px; }
+  .booking-panel { position: static; }
+}
+@media (max-width: 520px) {
+  .facts { grid-template-columns: 1fr; }
+  .venue-info, .booking-panel { padding: 18px; }
+  .day { padding: 6px 0; }
+}
+
+/* ---------- auth ---------- */
+.auth-wrap { display: grid; place-items: center; padding-top: 48px; padding-bottom: 64px; }
+.auth-card { width: 100%; max-width: 440px; padding: 32px 28px; }
+.auth-foot { margin: 16px 0 0; text-align: center; font-size: .92rem; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; }
+.link-btn:hover { text-decoration: underline; }
+/* registration confirmation code */
+.code-input { text-align: center; font-size: 1.6rem; font-weight: 700; letter-spacing: .5em; padding-left: calc(14px + .5em); }
+.code-test { border-left-color: var(--warn); background: var(--warn-soft); }
+.code-test .code { font-size: 1rem; }
+
+/* ---------- account ---------- */
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-head .btn .ic { width: 16px; height: 16px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.tab { padding: 10px 16px; border: 0; background: none; cursor: pointer; color: var(--muted); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tab:hover { color: var(--text); text-decoration: none; }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+/* Admin has many sections: wrap onto a second row instead of hiding tabs off to the side */
+.admin-tabs { flex-wrap: wrap; overflow-x: visible; }
+.booking-list { display: grid; gap: 14px; }
+.booking-card { display: flex; overflow: hidden; }
+.booking-thumb { width: 160px; flex: none; background: var(--surface-2); }
+.booking-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.booking-main { flex: 1; padding: 16px 18px; min-width: 0; }
+.booking-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.booking-top h3 a { color: var(--text); }
+.booking-facts { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; color: var(--muted); }
+.booking-facts li { display: inline-flex; align-items: center; gap: 6px; }
+.booking-facts .ic { width: 16px; height: 16px; }
+.booking-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.booking-actions { display: flex; gap: 8px; }
+@media (max-width: 560px) {
+  .booking-card { flex-direction: column; }
+  .booking-thumb { width: 100%; height: 120px; }
+}
+
+.confirm-card { overflow: hidden; }
+.confirm-head { text-align: center; padding: 32px 24px 20px; background: var(--surface-2); }
+.confirm-head.status-confirmed { background: linear-gradient(180deg, var(--success-soft), var(--surface)); }
+.confirm-icon { width: 60px; height: 60px; margin: 0 auto 12px; border-radius: 50%; background: var(--success); color: #fff; padding: 14px; }
+.confirm-icon svg { stroke-width: 2.6; }
+.confirm-head p { margin: 10px auto 0; max-width: 460px; }
+.confirm-code { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border); }
+.confirm-code strong { font-family: ui-monospace, Consolas, monospace; font-size: 1.6rem; letter-spacing: .1em; }
+.confirm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; padding: 24px; margin: 0; }
+.confirm-grid dt { font-size: .8rem; color: var(--muted); margin-bottom: 2px; }
+.confirm-grid dd { margin: 0; font-weight: 500; }
+.confirm-grid .span2 { grid-column: 1 / -1; }
+.confirm-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 0 24px 24px; }
+.confirm-actions .ic { width: 16px; height: 16px; }
+@media (max-width: 520px) { .confirm-grid { grid-template-columns: 1fr; } }
+
+/* ---------- late-cancellation penalties ---------- */
+.penalty-notice { border-left-color: var(--danger); background: var(--danger-soft); }
+.penalty-notice ul { margin: 6px 0 0; padding-left: 18px; }
+.penalty-notice .code { font-size: .8rem; }
+.penalty-warn { color: var(--danger); }
+.cancel-policy { margin: 8px 0 12px; }
+
+/* ---------- delivery ---------- */
+.venue-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.delivery-link { margin-top: 20px; }
+.delivery-link .ic, .menu-section > .btn .ic { width: 16px; height: 16px; }
+.menu-section { padding: 24px; scroll-margin-top: 80px; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.menu-head h2 { margin: 0; }
+.menu-cat { margin: 20px 0 4px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.menu-list { list-style: none; margin: 0; padding: 0; }
+.menu-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.menu-item:last-child { border-bottom: 0; }
+.menu-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-price { font-weight: 700; white-space: nowrap; }
+.menu-item .btn .ic { width: 16px; height: 16px; }
+.qty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.qty .icon-btn { width: 32px; height: 32px; padding: 0; font-size: 1.05rem; }
+.qty output { min-width: 22px; text-align: center; font-weight: 700; }
+/* sticky cart summary at the bottom of the restaurant page */
+.cart-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-top: 1px solid var(--border); box-shadow: 0 -6px 24px rgba(0, 0, 0, .08); animation: dd-in .2s ease; }
+.cart-bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+body:has(.cart-bar) .footer { padding-bottom: 88px; }
+
+.checkout h1 { margin-bottom: 20px; }
+.checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 24px; align-items: start; }
+.checkout-cart, .checkout-form { padding: 22px; }
+.checkout-cart h2, .checkout-form h2 { margin-bottom: 12px; }
+.order-sum { margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed var(--border); display: grid; gap: 6px; }
+.order-sum div { display: flex; justify-content: space-between; gap: 12px; }
+.order-sum dt { color: var(--muted); }
+.order-sum dd { margin: 0; font-weight: 600; }
+.order-total { font-size: 1.1rem; }
+.order-total dt { color: var(--text); font-weight: 700; }
+.pay-options { display: grid; gap: 8px; }
+.pay-option { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.pay-option:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.pay-option input { accent-color: var(--primary); margin: 0; }
+@media (max-width: 860px) { .checkout-grid { grid-template-columns: 1fr; } }
+
+.order-items, .confirm-card > .order-sum { padding: 0 24px; }
+.confirm-card > .order-sum { margin: 0 24px; padding: 12px 0 0; }
+.order-steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 20px 24px 8px; counter-reset: s; }
+.order-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .8rem; color: var(--muted); text-align: center; }
+.order-steps li span { width: 14px; height: 14px; border-radius: 50%; background: var(--border); position: relative; z-index: 1; }
+.order-steps li + li::before { content: ''; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: var(--border); }
+.order-steps li.done span, .order-steps li.done::before { background: var(--success); }
+.order-steps li.current { color: var(--text); font-weight: 700; }
+.order-steps li.current span { box-shadow: 0 0 0 4px var(--success-soft); }
+
+/* ---------- admin ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.stat { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.stat strong { font-size: 1.8rem; line-height: 1.1; }
+.stat-accent { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.stat-accent .muted { color: inherit; opacity: .85; }
+.admin-list { display: grid; gap: 10px; }
+.admin-row { display: flex; align-items: center; gap: 14px; padding: 12px; }
+.admin-row-main { flex: 1; min-width: 0; }
+.admin-thumb { width: 72px; height: 54px; border-radius: 10px; overflow: hidden; flex: none; background: var(--surface-2); }
+.admin-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 680px) {
+  .admin-row { flex-wrap: wrap; }
+  .admin-row .row-actions { width: 100%; justify-content: flex-start; }
+}
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 24px; }
+table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.data th { text-align: left; font-weight: 600; font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; padding: 12px 14px; background: var(--surface-2); white-space: nowrap; }
+table.data td { padding: 12px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+table.data tr:hover td { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+table.data .input-sm { min-width: 130px; }
+.note { color: var(--muted); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.4fr auto; gap: 8px; margin-bottom: 8px; }
+#uFilters { grid-template-columns: minmax(0, 420px); }
+@media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } }
+.inline-select { min-width: 240px; }
+.danger-zone { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; flex-wrap: wrap; }
+.danger-zone p { margin: 2px 0 0; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.form-grid .span2 { grid-column: 1 / -1; }
+@media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+.check-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.check-pill input { position: absolute; opacity: 0; pointer-events: none; }
+.check-pill span { display: inline-block; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: .85rem; cursor: pointer; }
+.check-pill input:checked + span { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.check-pill input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.image-input { display: flex; gap: 12px; align-items: flex-start; }
+.image-input .admin-thumb { width: 110px; height: 80px; }
+.image-input-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.file-btn { cursor: pointer; }
+
+/* ---------- modal ---------- */
+.modal-root { position: fixed; inset: 0; z-index: 60; display: none; }
+.modal-root.open { display: grid; place-items: center; padding: 16px; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(15, 15, 14, .5); animation: fade .15s; }
+.modal { position: relative; width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lg); animation: pop .18s ease; outline: none; }
+.modal-sm { max-width: 420px; }
+.modal-lg { max-width: 760px; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 6px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.modal-head h2 { margin: 0; font-size: 1.2rem; }
+.modal-head .icon-btn { width: 36px; height: 36px; padding: 8px; }
+.modal-body { padding: 10px 20px 20px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (max-width: 560px) {
+  .modal-root.open { place-items: end center; padding: 0; }
+  .modal { border-radius: 20px 20px 0 0; max-height: 92vh; }
+}
+
+/* ---------- toasts ---------- */
+.toasts { position: fixed; z-index: 80; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; width: min(440px, calc(100% - 32px)); pointer-events: none; }
+.toast { background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 12px; box-shadow: var(--shadow-lg); font-size: .92rem; opacity: 0; transform: translateY(8px); transition: .25s; pointer-events: auto; }
+.toast.show { opacity: 1; transform: none; }
+.toast-success { background: var(--success); color: #fff; }
+.toast-error { background: var(--danger); color: #fff; }
+.toast-warn { background: var(--warn-soft); color: var(--text); border: 1px solid var(--warn); }
+
+/* ---------- footer ---------- */
+.footer { border-top: 1px solid var(--border); padding: 20px 0; color: var(--muted); font-size: .85rem; margin-top: 24px; }
+.footer-inner { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.lang-select select { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 4px 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+  <script>
+    // Apply the saved (or system) theme before first paint to avoid a light flash
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('tablebook.theme'); } catch (e) { /* ignore */ }
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="nav.skip"></a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#/" class="brand" aria-label="Table-Book">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M8 13h16M10 13v9M22 13v9M13 9h6"/></svg>
+        </span>
+        <span class="brand-name">Table<span>-Book</span></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="main"></nav>
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button">
+        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="icon-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© <span id="year"></span> Table-Book</span>
+      <span class="footer-note" data-i18n="footer.note"></span>
+      <label class="lang-select" id="langWrap" hidden>
+        <span class="sr-only" data-i18n="footer.language"></span>
+        <select id="langSelect"></select>
+      </label>
+    </div>
+  </footer>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="modal-root" id="modalRoot"></div>
+
+  <!-- core -->
+  <script>/* js/i18n.js */
+'use strict';
+// Localization core. Each locale file calls TB.i18n.register(code, meta, messages).
+// To add a language: copy js/locales/hy.js, translate it, and add a <script> tag in index.html.
+window.TB = window.TB || {};
+
+(function (TB) {
+  const LANG_KEY = 'tablebook.lang';
+  const locales = {};
+  let current = null;
+
+  function register(code, meta, messages) {
+    locales[code] = { code, meta, messages };
+    if (!current) current = code;
+  }
+
+  function lookup(dict, key) {
+    return key.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), dict);
+  }
+
+  // t('booking.guests', { n: 3 }) → replaces {n}
+  function t(key, params) {
+    const loc = locales[current];
+    let s = loc && lookup(loc.messages, key);
+    if (s === undefined) {
+      const fallback = Object.values(locales)[0];
+      s = fallback && lookup(fallback.messages, key);
+    }
+    if (s === undefined) {
+      console.warn('[i18n] missing key:', key);
+      return key;
+    }
+    if (typeof s === 'function') return s(params || {});
+    if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (params[k] !== undefined ? params[k] : m));
+    return s;
+  }
+
+  function setLang(code) {
+    if (!locales[code]) return;
+    current = code;
+    try { localStorage.setItem(LANG_KEY, code); } catch { /* storage unavailable */ }
+    document.documentElement.lang = code;
+  }
+
+  function init() {
+    let saved = null;
+    try { saved = localStorage.getItem(LANG_KEY); } catch { /* ignore */ }
+    setLang(saved && locales[saved] ? saved : current);
+  }
+
+  const meta = () => locales[current].meta;
+
+  // Formatting helpers bound to the current locale.
+  // Many browsers ship without Armenian date data in Intl, so a locale may provide its own
+  // month/weekday names and formatDate(); otherwise Intl is used.
+  const toDate = (dateStr) => { const [y, m, d] = dateStr.split('-').map(Number); return new Date(y, m - 1, d); };
+  const pad = (n) => String(n).padStart(2, '0');
+  const fmt = {
+    number(n) {
+      const m = meta();
+      return m.groupSeparator !== undefined
+        ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, m.groupSeparator)
+        : new Intl.NumberFormat(m.intl, { maximumFractionDigits: 0 }).format(n);
+    },
+    money(n) { return fmt.number(n) + ' ' + meta().currencySymbol; },
+    // dateStr = 'YYYY-MM-DD' (local date); opts like Intl: { weekday, day, month, year }
+    date(dateStr, opts) {
+      const o = opts || { day: 'numeric', month: 'long', year: 'numeric' };
+      const m = meta();
+      return m.formatDate ? m.formatDate(toDate(dateStr), o) : new Intl.DateTimeFormat(m.intl, o).format(toDate(dateStr));
+    },
+    weekday(dateStr) { return fmt.date(dateStr, { weekday: 'short' }); },
+    dateTime(iso) {
+      const d = new Date(iso);
+      const ds = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      return fmt.date(ds, { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    },
+  };
+
+  // Fill static markup: <span data-i18n="key">
+  function apply(root) {
+    (root || document).querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  }
+
+  TB.i18n = { register, t, setLang, init, apply, fmt, get current() { return current; }, get locales() { return locales; } };
+  TB.t = t;
+  TB.fmt = fmt;
+})(window.TB);
+
+</script>
+  <script>/* js/locales/hy.js */
+'use strict';
+// Armenian (default). To add a language, copy this file (e.g. en.js), translate the values,
+// change the register() code/meta, and include it in index.html after this file.
+(function () {
+const HY_MONTHS = ['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի', 'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի'];
+const HY_MONTHS_SHORT = ['հնվ', 'փտվ', 'մրտ', 'ապր', 'մյս', 'հնս', 'հլս', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
+const HY_DAYS = ['կիրակի', 'երկուշաբթի', 'երեքշաբթի', 'չորեքշաբթի', 'հինգշաբթի', 'ուրբաթ', 'շաբաթ'];
+const HY_DAYS_SHORT = ['կիր', 'երկ', 'երք', 'չրք', 'հնգ', 'ուրբ', 'շբթ'];
+
+TB.i18n.register('hy', {
+  name: 'Հայերեն',
+  intl: 'hy-AM',
+  currencySymbol: '֏',
+  groupSeparator: ' ',
+  // e.g. "հինգշաբթի, 22 հոկտեմբերի 2026 թ."
+  formatDate(d, o) {
+    const parts = [];
+    if (o.day) parts.push(String(d.getDate()));
+    if (o.month) parts.push(o.month === 'short' ? HY_MONTHS_SHORT[d.getMonth()] : HY_MONTHS[d.getMonth()]);
+    if (o.year) parts.push(d.getFullYear() + ' թ.');
+    const main = parts.join(' ');
+    if (!o.weekday) return main;
+    const wd = o.weekday === 'short' ? HY_DAYS_SHORT[d.getDay()] : HY_DAYS[d.getDay()];
+    return main ? wd + ', ' + main : wd;
+  },
+}, {
+  nav: {
+    skip: 'Անցնել բովանդակությանը',
+    restaurants: 'Ռեստորաններ',
+    myBookings: 'Իմ ամրագրումները',
+    admin: 'Ադմին',
+    login: 'Մուտք',
+    register: 'Գրանցվել',
+    logout: 'Ելք',
+    menu: 'Մենյու',
+    cart: ({ n }) => `Զամբյուղ (${n})`,
+    themeDark: 'Միացնել մուգ թեման',
+    themeLight: 'Միացնել բաց թեման',
+  },
+  footer: {
+    note: 'Սեղանների ամրագրում Հայաստանի սրճարաններում և ռեստորաններում',
+    language: 'Լեզու',
+  },
+  common: {
+    wait: 'Խնդրում ենք սպասել…',
+    close: 'Փակել',
+    back: 'Հետ',
+    confirm: 'Հաստատել',
+    cancel: 'Չեղարկել',
+    save: 'Պահպանել',
+    saved: 'Պահպանված է',
+    edit: 'Խմբագրել',
+    delete: 'Ջնջել',
+    deleted: 'Ջնջված է',
+    details: 'Մանրամասներ',
+    optional: '(ըստ ցանկության)',
+    toHome: 'Գլխավոր էջ',
+    allRestaurants: 'Բոլոր վայրերը',
+  },
+  home: {
+    title: 'Գտեք և ամրագրեք սեղան մի քանի վայրկյանում',
+    subtitle: 'Լավագույն սրճարաններն ու ռեստորանները Երևանում և մարզերում՝ իրական ժամանակի հասանելիությամբ։',
+    searchLabel: 'Որոնում',
+    searchPlaceholder: 'Անվանում, խոհանոց կամ հասցե',
+    city: 'Քաղաք',
+    cuisine: 'Խոհանոց',
+    allCities: 'Բոլոր քաղաքները',
+    allCuisines: 'Բոլոր խոհանոցները',
+    found: ({ n }) => (n === 0 ? 'Արդյունքներ չկան' : `Գտնվել է ${n} վայր`),
+    reset: 'Մաքրել ֆիլտրերը',
+    noResults: 'Ոչինչ չգտնվեց',
+    noResultsHint: 'Փորձեք փոխել քաղաքը, խոհանոցը կամ որոնման բառը։',
+    noVenues: 'Վայրեր դեռ չկան',
+    noVenuesHint: 'Շուտով այստեղ կհայտնվեն սրճարաններ և ռեստորաններ։',
+    noVenuesAdmin: 'Ավելացրեք առաջին վայրը և նրա սեղանները ադմինիստրատորի վահանակից։',
+  },
+  venue: {
+    book: 'Ամրագրել',
+    address: 'Հասցե',
+    hours: 'Աշխատանքային ժամեր',
+    avgCheck: 'Միջին հաշիվ',
+    avgCheckShort: '~{v} / անձ',
+    phone: 'Հեռախոս',
+    tables: 'Սեղաններ',
+    tablesInfo: '{n} սեղան, մինչև {max} հոգի',
+    duration: 'Ամրագրման տևողություն',
+    durationInfo: '{h} ժամ',
+  },
+  booking: {
+    title: 'Ամրագրել սեղան',
+    live: 'Live',
+    liveHint: 'Հասանելիությունը թարմացվում է ավտոմատ՝ երբ ինչ-որ մեկը ամրագրում կամ չեղարկում է',
+    noTables: 'Այս վայրում դեռ սեղաններ չկան ամրագրման համար։',
+    date: 'Ամսաթիվ',
+    otherDate: 'Այլ ամսաթիվ',
+    today: 'Այսօր',
+    tomorrow: 'Վաղը',
+    guests: 'Հյուրեր',
+    guestsN: ({ n }) => `${n} հյուր`,
+    lessGuests: 'Պակասեցնել հյուրերի քանակը',
+    moreGuests: 'Ավելացնել հյուրերի քանակը',
+    time: 'Ժամ',
+    table: 'Սեղան',
+    tableN: 'Սեղան №{n}',
+    seats: '{n} տեղ',
+    noSlots: 'Այս օրը ազատ ժամեր չկան։',
+    noSlotsToday: 'Այսօր այլևս ազատ ժամեր չկան։ Ընտրեք այլ օր։',
+    freeTables: '{n} ազատ սեղան',
+    freeShort: '{n} ազատ',
+    full: 'Բոլոր սեղանները զբաղված են',
+    fullShort: 'զբաղված',
+    slotGone: '{time}-ի բոլոր սեղաններն արդեն զբաղված են։ Ընտրեք այլ ժամ։',
+    tableGone: 'Ընտրված սեղանը հենց նոր ամրագրվեց։ Ընտրեք այլ սեղան։',
+    tableStatus: { free: 'Ազատ', busy: 'Զբաղված', small: 'Փոքր է', inactive: 'Անհասանելի' },
+    legendFree: 'Ազատ',
+    legendBusy: 'Զբաղված',
+    legendSmall: 'Փոքր',
+    pickTable: 'Ընտրեք ազատ սեղան։',
+    pickTime: 'Ընտրեք օրը և ժամը, և «Ամրագրել» կոճակը կակտիվանա։',
+    name: 'Անուն',
+    phone: 'Հեռախոս',
+    note: 'Նշում',
+    notePlaceholder: 'Օր․՝ ծննդյան տոն, մանկական աթոռ…',
+    submit: 'Ամրագրել',
+    checking: 'Ստուգում ենք հասանելիությունը…',
+    loginToBook: 'Մուտք գործեք՝ ամրագրելու համար',
+    loginHint: 'Ձեր ընտրությունը կպահպանվի։',
+    code: 'Ամրագրման կոդ',
+    place: 'Վայր',
+    contact: 'Կոնտակտ',
+    confirmedTitle: 'Ամրագրումը հաստատված է',
+    confirmedText: 'Սեղանի հասանելիությունը ստուգվել է, և այն պահված է ձեզ համար։ Ներկայացրեք կոդը վայր հասնելիս։',
+    detailsTitle: 'Ամրագրման մանրամասներ',
+    cancel: 'Չեղարկել ամրագրումը',
+    cancelTitle: 'Չեղարկե՞լ ամրագրումը',
+    cancelText: 'Սեղանը կազատվի այլ հյուրերի համար։ Այս գործողությունը հնարավոր չէ հետ շրջել։',
+    cancelConfirm: 'Այո, չեղարկել',
+    cancelLateText: 'Մինչև ամրագրման ժամը մնացել է {h} ժամից պակաս։ Եթե չեղարկեք, ձեր հաշվին կգրանցվի {v} տուգանք, և մինչև այն վճարելը նոր ամրագրում չեք կարող անել։',
+    cancelLateConfirm: 'Չեղարկել ({v} տուգանք)',
+    cancelledWithPenalty: 'Ամրագրումը չեղարկված է։ Ձեր հաշվին գրանցվել է {v} տուգանք։',
+    lateWarning: 'Մինչև ամրագրումը {h} ժամից պակաս է մնացել․ չեղարկելու դեպքում՝ {v} տուգանք',
+    cancelPolicy: 'Անվճար չեղարկում՝ մինչև ամրագրման ժամից {h} ժամ առաջ։ Ավելի ուշ չեղարկելու դեպքում՝ {v} տուգանք։',
+    cancelled: 'Ամրագրումը չեղարկված է',
+    cancelledAt: 'Չեղարկվել է',
+    byVenue: 'վայրի կողմից',
+    callVenue: 'Զանգահարել',
+  },
+  zone: { hall: 'Սրահ', window: 'Պատուհանի մոտ', terrace: 'Տեռաս', vip: 'VIP սրահ' },
+  status: {
+    confirmed: 'Հաստատված',
+    cancelled: 'Չեղարկված',
+    completed: 'Կայացած',
+    no_show: 'Չներկայացավ',
+    past: 'Անցած',
+  },
+  cuisine: {
+    armenian: 'Հայկական',
+    european: 'Եվրոպական',
+    italian: 'Իտալական',
+    georgian: 'Վրացական',
+    asian: 'Ասիական',
+    cafe: 'Սրճարան',
+    grill: 'Խորոված / գրիլ',
+    fish: 'Ձկան',
+    vegan: 'Վեգան',
+    bakery: 'Հացատուն',
+  },
+  city: {
+    yerevan: 'Երևան',
+    gyumri: 'Գյումրի',
+    vanadzor: 'Վանաձոր',
+    dilijan: 'Դիլիջան',
+    sevan: 'Սևան',
+    jermuk: 'Ջերմուկ',
+    tsaghkadzor: 'Ծաղկաձոր',
+  },
+  auth: {
+    loginTitle: 'Մուտք',
+    loginSub: 'Մուտք գործեք՝ սեղան ամրագրելու և ամրագրումները կառավարելու համար։',
+    registerTitle: 'Գրանցում',
+    registerSub: 'Ստեղծեք հաշիվ մեկ րոպեում։',
+    name: 'Անուն Ազգանուն',
+    email: 'Էլ․ փոստ',
+    phone: 'Հեռախոս',
+    password: 'Գաղտնաբառ',
+    passwordHint: 'Առնվազն 8 նիշ',
+    loginBtn: 'Մուտք գործել',
+    registerBtn: 'Գրանցվել',
+    noAccount: 'Չունե՞ք հաշիվ։',
+    registerLink: 'Գրանցվել',
+    haveAccount: 'Արդեն ունե՞ք հաշիվ։',
+    loginLink: 'Մուտք գործել',
+    welcome: 'Բարի գալուստ, {name}',
+    registered: 'Հաշիվը ստեղծված է։ Բարի գալուստ, {name}',
+    code: {
+      title: 'Հաստատեք գրանցումը',
+      sub: 'Մենք 6-նիշանոց կոդ ուղարկեցինք {email} հասցեին։ Մուտքագրեք այն գրանցումն ավարտելու համար։',
+      label: 'Հաստատման կոդ',
+      confirm: 'Հաստատել',
+      resend: 'Ուղարկել նոր կոդ',
+      resent: 'Նոր կոդն ուղարկված է',
+      change: 'Փոխել տվյալները',
+      testTitle: 'Փորձնական ռեժիմ։',
+      testText: 'Իրական նամակ չի ուղարկվում, ձեր կոդն է՝',
+    },
+    loggedOut: 'Դուք դուրս եկաք հաշվից',
+  },
+  delivery: {
+    menuTitle: 'Մենյու և առաքում',
+    menuHint: 'Ընտրեք ուտեստները, և մենք կառաքենք ձեր հասցեով։ Վճարումը՝ ստանալիս։',
+    orderHome: 'Պատվիրել տուն',
+    menuSoon: 'Առցանց մենյուն շուտով կհայտնվի։ Մինչ այդ կարող եք պատվիրել զանգով։',
+    orderByPhone: 'Պատվիրել զանգով՝ {phone}',
+    badge: 'Առաքում',
+    free: 'Անվճար առաքում',
+    freeShort: 'Անվճար',
+    add: 'Ավելացնել',
+    less: 'Պակասեցնել',
+    more: 'Ավելացնել ևս մեկը',
+    itemsN: ({ n }) => `${n} ուտեստ`,
+    checkout: 'Ձևակերպել պատվերը',
+    otherCartTitle: 'Սկսե՞լ նոր զամբյուղ',
+    otherCartText: 'Զամբյուղում ուրիշ վայրի ուտեստներ կան։ Մեկ պատվերը կարող է լինել միայն մեկ վայրից։',
+    otherCartConfirm: 'Մաքրել և ավելացնել',
+    cartEmpty: 'Զամբյուղը դատարկ է',
+    cartEmptyHint: 'Բացեք առաքում ունեցող վայրը և ավելացրեք ուտեստներ մենյուից։',
+    checkoutTitle: 'Պատվերի ձևակերպում',
+    yourOrder: 'Ձեր պատվերը',
+    whereTo: 'Ու՞ր առաքել',
+    address: 'Առաքման հասցե',
+    addressPlaceholder: 'Փողոց, շենք, բնակարան, մուտք, հարկ',
+    notePlaceholder: 'օր.՝ զանգել դռան մոտ, առանց սոխի',
+    payment: 'Վճարում',
+    pay: { cash: 'Կանխիկ՝ ստանալիս', card: 'Քարտով՝ ստանալիս' },
+    payHint: 'Կայքում վճարում չի կատարվում. վճարում եք առաքիչին։',
+    subtotal: 'Ուտեստներ',
+    fee: 'Առաքում',
+    total: 'Ընդամենը',
+    place: 'Պատվիրել',
+    placedTitle: 'Պատվերն ընդունված է',
+    placedText: 'Վայրը կսկսի պատրաստել այն։ Կարգավիճակը կթարմանա այս էջում։',
+    orderTitle: 'Պատվերի մանրամասներ',
+    code: 'Պատվերի կոդ',
+    placedAt: 'Պատվիրված է',
+    myOrders: 'Իմ պատվերները',
+    cancel: 'Չեղարկել պատվերը',
+    cancelTitle: 'Չեղարկե՞լ պատվերը',
+    cancelText: 'Պատվերը կարելի է չեղարկել, քանի դեռ վայրը չի սկսել պատրաստել այն։',
+    cancelled: 'Պատվերը չեղարկված է',
+    noOrders: 'Դեռ պատվերներ չկան',
+    noOrdersHint: 'Առաքում ունեցող վայրի էջում կգտնեք մենյուն։',
+  },
+  penalty: {
+    label: 'Տուգանք',
+    unpaidTitle: 'Չվճարված տուգանք՝ {v}',
+    unpaidText: 'Ուշ չեղարկված ամրագրման համար։ Մինչև վճարելը նոր սեղան ամրագրել հնարավոր չէ․ վճարեք վայրում կամ կապվեք վայրի հետ։',
+  },
+  penaltyStatus: {
+    unpaid: 'Չվճարված',
+    paid: 'Վճարված',
+    waived: 'Ներված',
+  },
+  orderStatus: {
+    new: 'Նոր',
+    preparing: 'Պատրաստվում է',
+    on_the_way: 'Ճանապարհին է',
+    delivered: 'Առաքված է',
+    cancelled: 'Չեղարկված',
+  },
+  account: {
+    title: 'Իմ ամրագրումները',
+    hello: 'Բարև, {name}',
+    upcoming: ({ n }) => `Առաջիկա (${n})`,
+    history: ({ n }) => `Պատմություն (${n})`,
+    orders: ({ n }) => `Պատվերներ (${n})`,
+    emptyUpcoming: 'Առաջիկա ամրագրումներ չունեք',
+    emptyHistory: 'Պատմությունը դատարկ է',
+    findTable: 'Գտնել սեղան',
+    editProfile: 'Խմբագրել պրոֆիլը',
+  },
+  admin: {
+    title: 'Ադմինիստրատորի վահանակ',
+    tabs: { overview: 'Ամփոփում', restaurants: 'Ռեստորաններ', tables: 'Սեղաններ', bookings: 'Ամրագրումներ', menu: 'Մենյու', orders: 'Պատվերներ', penalties: 'Տուգանքներ', users: 'Օգտատերեր' },
+    stats: {
+      newOrders: 'Նոր պատվերներ',
+      unpaidPenalties: 'Չվճարված տուգանքներ',
+      todayBookings: 'Այսօրվա ամրագրումներ',
+      todayGuests: 'Այսօրվա հյուրեր',
+      upcoming: 'Առաջիկա ամրագրումներ',
+      cancelled: 'Չեղարկված',
+      restaurants: 'Ակտիվ վայրեր',
+      tables: 'Ակտիվ սեղաններ',
+      users: 'Օգտատերեր',
+    },
+    nextBookings: 'Մոտակա ամրագրումները',
+    allBookings: 'Բոլորը',
+    noBookings: 'Ամրագրումներ չկան',
+    hidden: 'Թաքցված',
+    restaurants: {
+      title: ({ n }) => `Վայրեր (${n})`,
+      add: 'Ավելացնել վայր',
+      edit: 'Խմբագրել վայրը',
+      empty: 'Վայրեր դեռ չկան',
+      deleteTitle: 'Ջնջե՞լ վայրը',
+      deleteText: 'Կջնջվեն նաև դրա սեղաններն ու ամրագրումների պատմությունը։ Եթե կան առաջիկա ամրագրումներ, նախ չեղարկեք դրանք կամ պարզապես թաքցրեք վայրը։',
+    },
+    tables: {
+      add: 'Ավելացնել սեղան',
+      edit: 'Խմբագրել սեղանը',
+      empty: 'Այս վայրում սեղաններ չկան',
+      label: 'Համար / անվանում',
+      seats: 'Տեղեր',
+      zone: 'Գոտի',
+      state: 'Վիճակ',
+      future: 'Առաջիկա ամրագր.',
+      active: 'Ակտիվ',
+      inactive: 'Անջատված',
+      activeLabel: 'Հասանելի է ամրագրման համար',
+      deleteTitle: 'Ջնջե՞լ սեղանը',
+      deleteText: 'Սեղանը կհեռացվի։ Առաջիկա ամրագրումներ ունեցող սեղանը հնարավոր չէ ջնջել։',
+    },
+    bookings: {
+      status: 'Կարգավիճակ',
+      allRestaurants: 'Բոլոր վայրերը',
+      allStatuses: 'Բոլոր կարգավիճակները',
+      search: 'Կոդ, անուն կամ հեռախոս',
+      count: ({ n }) => `Ընդամենը՝ ${n}`,
+    },
+    users: {
+      role: 'Դեր',
+      user: 'Օգտատեր',
+      admin: 'Ադմինիստրատոր',
+      you: 'դուք',
+      bookings: 'Ամրագր.',
+      block: 'Արգելափակել',
+      unblock: 'Ապաարգելափակել',
+      blocked: 'Արգելափակված',
+      deleteTitle: 'Ջնջե՞լ օգտատիրոջը',
+      search: 'Որոնել՝ անուն, էլ․ փոստ կամ հեռախոս',
+      count: 'Օգտատերեր՝ {n}',
+      notFound: 'Այդպիսի օգտատեր չգտնվեց',
+      deleteText: '{name} ({email}) հաշիվը և նրա բոլոր ամրագրումները ({n}) կջնջվեն։ Այս գործողությունը հնարավոր չէ հետարկել։',
+    },
+    f: {
+      name: 'Անվանում',
+      description: 'Նկարագրություն',
+      image: 'Նկար',
+      upload: 'Վերբեռնել նկար',
+      imageHint: 'https:// հղում կամ ֆայլ ձեր համակարգչից (ավտոմատ կփոքրացվի)',
+      avgCheck: 'Միջին հաշիվ (֏)',
+      open: 'Բացվում է',
+      close: 'Փակվում է',
+      slot: 'Ժամերի քայլ',
+      duration: 'Ամրագրման տևողություն',
+      minutes: '{n} րոպե',
+      active: 'Ցուցադրել կայքում և թույլատրել ամրագրում',
+      restaurant: 'Վայր',
+      delivery: 'Առաքում (մենյուից պատվեր տնով)',
+      cancelFee: 'Ուշ չեղարկման տուգանք (֏)',
+      cancelFeeHint: 'Եթե հաճախորդը չեղարկում է ամրագրման ժամից {h} ժամից պակաս առաջ։ 0 = առանց տուգանքի։',
+    },
+    menu: {
+      add: 'Ավելացնել ուտեստ',
+      edit: 'Խմբագրել ուտեստը',
+      category: 'Բաժին',
+      categoryPlaceholder: 'օր.՝ Աղցաններ, Տաք ուտեստներ',
+      price: 'Գին (֏)',
+      available: 'Հասանելի',
+      unavailable: 'Հասանելի չէ',
+      availableLabel: 'Հասանելի է պատվերի համար',
+      empty: 'Մենյուն դեռ դատարկ է',
+      deleteTitle: 'Ջնջե՞լ ուտեստը',
+      deleteText: 'Ուտեստը կհեռացվի մենյուից։ Արդեն արված պատվերները չեն փոխվի։',
+      deliveryOn: 'Առաքում',
+      deliveryOff: 'Այս վայրի համար առաքումն անջատված է։ Միացրեք այն «Ռեստորաններ» բաժնում՝ վայրը խմբագրելով, որ մենյուն երևա կայքում։',
+    },
+    penalties: {
+      hint: 'Գրանցվում են, երբ հաճախորդը չեղարկում է ամրագրման ժամից {h} ժամից պակաս առաջ (եթե վայրի համար տուգանք է սահմանված)։ Չվճարված տուգանքով հաճախորդը նոր ամրագրում չի կարող անել։',
+      unpaidTotal: 'Ընդամենը չվճարված՝ {v}',
+      date: 'Ամսաթիվ',
+      amount: 'Գումար',
+      markPaid: 'Վճարված է',
+      waive: 'Ներել',
+      reopen: 'Վերաբացել',
+      empty: 'Տուգանքներ չկան',
+      feeShort: 'տուգանք՝ {v}',
+    },
+    orders: {
+      count: ({ n }) => `Պատվերներ՝ ${n}`,
+      search: 'Կոդ, անուն, հեռախոս կամ հասցե',
+      items: 'Ուտեստներ',
+      customer: 'Հաճախորդ',
+      empty: 'Պատվերներ չկան',
+    },
+    data: {
+      title: 'Տվյալներ',
+      text: 'Տվյալները պահվում են այս բրաուզերում։ Կարող եք ներբեռնել պահուստային պատճեն կամ վերականգնել սկզբնական վիճակը։',
+      export: 'Ներբեռնել JSON',
+      reset: 'Վերականգնել սկզբնական տվյալները',
+      resetText: 'Կջնջվեն բոլոր օգտատերերը, ամրագրումները և փոփոխությունները։ Հետ շրջել հնարավոր չէ։',
+      resetConfirm: 'Այո, ջնջել ամեն ինչ',
+      resetDone: 'Տվյալները վերականգնված են',
+    },
+  },
+  validation: {
+    address_short: 'Գրեք առաքման ամբողջական հասցեն',
+    price_invalid: 'Գրեք ճիշտ գին',
+    required: 'Պարտադիր դաշտ',
+    name_short: 'Մուտքագրեք առնվազն 2 նիշ',
+    email_invalid: 'Սխալ էլ․ փոստի հասցե',
+    email_taken: 'Այս էլ․ փոստով հաշիվ արդեն կա',
+    phone_invalid: 'Մուտքագրեք հայկական համար՝ +374 XX XXX XXX',
+    password_short: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ',
+    date_invalid: 'Սխալ ամսաթիվ',
+    date_past: 'Ամսաթիվն արդեն անցել է',
+    date_far: 'Կարելի է ամրագրել առավելագույնը 60 օր առաջ',
+    time_invalid: 'Ընտրեք ժամը',
+    guests_invalid: 'Սխալ հյուրերի քանակ',
+    table_required: 'Ընտրեք սեղան',
+    duration_invalid: 'Տևողությունը պետք է լինի 30–360 րոպե',
+    hours_short: 'Աշխատանքային ժամերը կարճ են ամրագրման տևողությունից',
+    image_invalid: 'Նկարը պետք է լինի https:// հղում կամ պատկերի ֆայլ',
+    seats_invalid: 'Տեղերի քանակը՝ 1–30',
+    label_taken: 'Այս համարով սեղան արդեն կա',
+  },
+  errors: {
+    cart_empty: 'Զամբյուղը դատարկ է',
+    unpaid_penalty: 'Դուք ունեք չվճարված տուգանք։ Նոր ամրագրում հնարավոր է այն վճարելուց հետո։',
+    qty_invalid: 'Չափազանց մեծ քանակ',
+    no_delivery: 'Այս վայրը հիմա առաքում չունի',
+    item_unavailable: 'Ուտեստներից մեկն այլևս հասանելի չէ։ Թարմացրեք զամբյուղը։',
+    order_not_cancellable: 'Պատվերն արդեն պատրաստվում է, չեղարկել հնարավոր չէ։ Զանգահարեք վայր։',
+    title: 'Սխալ',
+    unknown: 'Անսպասելի սխալ։ Փորձեք կրկին։',
+    not_found: 'Էջը չի գտնվել',
+    unauthorized: 'Խնդրում ենք մուտք գործել',
+    forbidden: 'Մուտքն արգելված է',
+    invalid_credentials: 'Սխալ էլ․ փոստ կամ գաղտնաբառ',
+    code_invalid: 'Կոդը սխալ է',
+    code_expired: 'Կոդի ժամկետն անցել է։ Ուղարկեք նոր կոդ կամ գրանցվեք նորից։',
+    code_attempts: 'Չափազանց շատ սխալ փորձեր։ Ուղարկեք նոր կոդ։',
+    blocked: 'Ձեր հաշիվն արգելափակված է',
+    table_taken: 'Ցավոք, այս սեղանն արդեն ամրագրված է այդ ժամին։ Ամրագրումը չի կատարվել․ ընտրեք այլ սեղան կամ ժամ։',
+    table_small: 'Սեղանը փոքր է հյուրերի քանակի համար',
+    slot_unavailable: 'Այս ժամն այլևս հասանելի չէ։ Ընտրեք այլ ժամ։',
+    duplicate_booking: 'Դուք արդեն ունեք ամրագրում այս վայրում նույն ժամին',
+    not_cancellable: 'Այս ամրագրումն այլևս հնարավոր չէ չեղարկել',
+    has_future_bookings: 'Վայրն ունի առաջիկա ամրագրումներ։ Նախ չեղարկեք դրանք կամ թաքցրեք վայրը։',
+    table_has_bookings: 'Սեղանն ունի առաջիկա ամրագրումներ, որոնք կխախտվեն այս փոփոխությամբ',
+    self_change: 'Չեք կարող փոխել ձեր սեփական դերը կամ արգելափակել ինքներդ ձեզ',
+    storage_full: 'Պահոցը լցված է։ Փորձեք ավելի փոքր նկար։',
+    storage_unavailable: 'Բրաուզերի պահոցը հասանելի չէ (գուցե գաղտնի ռեժիմ է)',
+    server_unavailable: 'Սերվերը հասանելի չէ։ Համոզվեք, որ այն աշխատում է (npm start), և թարմացրեք էջը։',
+    crypto_unavailable: 'Բրաուզերը չի աջակցում անվտանգ գաղտնաբառի մշակմանը',
+  },
+});
+})();
+
+</script>
+  <script>/* js/util.js */
+'use strict';
+(function (TB) {
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC[c]);
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+  const fromMin = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const dateStr = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = () => dateStr(new Date());
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dateStr(new Date(y, m - 1, d + n)); };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && dateStr(new Date(s + 'T00:00')) === s;
+  const isTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+  function randomId(prefix) {
+    const a = crypto.getRandomValues(new Uint32Array(2));
+    return prefix + '_' + Date.now().toString(36) + a[0].toString(36) + a[1].toString(36).slice(0, 4);
+  }
+  // Human-friendly booking code without ambiguous characters (0/O, 1/I)
+  function bookingCode() {
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const a = crypto.getRandomValues(new Uint8Array(6));
+    return 'TB-' + Array.from(a, (b) => abc[b % abc.length]).join('');
+  }
+
+  // Normalise Armenian phone numbers to +374XXXXXXXX
+  function normalizePhone(s) {
+    let d = String(s || '').replace(/[^\d+]/g, '');
+    if (d.startsWith('00')) d = '+' + d.slice(2);
+    if (/^0\d{8}$/.test(d)) d = '+374' + d.slice(1);
+    if (/^374\d{8}$/.test(d)) d = '+' + d;
+    if (/^\d{8}$/.test(d)) d = '+374' + d;
+    return d;
+  }
+  const isPhone = (s) => /^\+374\d{8}$/.test(normalizePhone(s));
+  const formatPhone = (s) => {
+    const p = normalizePhone(s);
+    return /^\+374\d{8}$/.test(p) ? `+374 ${p.slice(4, 6)} ${p.slice(6, 9)} ${p.slice(9)}` : s;
+  };
+  const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
+
+  const debounce = (fn, ms) => { let id; return (...a) => { clearTimeout(id); id = setTimeout(() => fn(...a), ms); }; };
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  // Read a form into a plain object (checkbox → boolean)
+  function formData(form) {
+    const out = {};
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === 'checkbox') out[el.name] = el.checked;
+      else if (el.type === 'radio') { if (el.checked) out[el.name] = el.value; }
+      else if (el.multiple) out[el.name] = Array.from(el.selectedOptions, (o) => o.value);
+      else out[el.name] = el.value;
+    }
+    return out;
+  }
+
+  // Resize an uploaded image to keep local storage small
+  function imageFileToDataUrl(file, max = 1000) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error('not_image'));
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('not_image')); };
+      img.src = url;
+    });
+  }
+
+  // Deterministic gradient cover used when a restaurant has no photo or it fails to load
+  function coverDataUrl(name) {
+    let h = 0;
+    for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) % 360;
+    const initial = esc(Array.from(String(name).trim())[0] || '•');
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h},45%,38%)'/><stop offset='1' stop-color='hsl(${(h + 40) % 360},55%,22%)'/></linearGradient></defs><rect width='800' height='500' fill='url(#g)'/><g fill='none' stroke='rgba(255,255,255,.08)' stroke-width='2'><circle cx='640' cy='90' r='160'/><circle cx='640' cy='90' r='230'/><circle cx='120' cy='460' r='140'/></g><text x='400' y='300' font-family='sans-serif' font-size='170' font-weight='700' text-anchor='middle' fill='rgba(255,255,255,.85)'>${initial}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  TB.util = {
+    esc, pad, toMin, fromMin, dateStr, today, addDays, nowMin, isDate, isTime,
+    randomId, bookingCode, normalizePhone, isPhone, formatPhone, isEmail, debounce,
+    $, $$, formData, imageFileToDataUrl, coverDataUrl,
+  };
+  TB.esc = esc;
+})(window.TB);
+
+</script>
+  <script>/* js/remote.js */
+'use strict';
+// Browser side of the server API. The business rules (js/api.js) and the data (SQLite) live on the
+// server (server.js); this file gives the pages the same TB.api they always used, with every call
+// sent to POST /api/call. Who is signed in travels in an HttpOnly cookie.
+//   TB.ready  resolves once the API is known (app.js waits for it)
+//   TB.db     only what the pages still use: subscribe() for live updates from the server
+(function (TB) {
+  class AppError extends Error {
+    constructor(code, extra) { super(code); this.code = code; this.extra = extra || {}; }
+  }
+  TB.AppError = AppError;
+
+  // Sign-in / sign-out: tell other tabs (app.js re-renders on this storage key)
+  const AUTH_CALLS = new Set(['login', 'logout', 'confirmRegistration']);
+  const SESSION_SIGNAL = 'tablebook.session';
+
+  async function call(fn, args) {
+    let res;
+    try {
+      res = await fetch('/api/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ fn, args }),
+      });
+    } catch {
+      throw new AppError('server_unavailable');
+    }
+    let body = null;
+    try { body = await res.json(); } catch { /* not JSON */ }
+    if (body && body.error) throw new AppError(body.error.code || 'unknown', body.error.extra);
+    if (!res.ok || !body) throw new AppError(res.status === 413 ? 'storage_full' : 'unknown');
+    if (AUTH_CALLS.has(fn)) { try { localStorage.setItem(SESSION_SIGNAL, String(Date.now())); } catch { /* ignore */ } }
+    return body.data;
+  }
+
+  TB.ready = fetch('/api/meta', { credentials: 'same-origin' })
+    .then((r) => { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); })
+    .then((meta) => {
+      const api = { ...meta.consts, admin: {} };
+      meta.fns.forEach((name) => { api[name] = (...args) => call(name, args); });
+      meta.admin.forEach((name) => { api.admin[name] = (...args) => call('admin.' + name, args); });
+      TB.api = api;
+    });
+
+  // ---------- live updates ----------
+  // One EventSource for the page; every change on the server (any visitor) reaches the subscribers
+  const listeners = new Set();
+  let source = null;
+  function connect() {
+    if (source || !window.EventSource) return;
+    source = new EventSource('/api/events');
+    source.addEventListener('change', () => listeners.forEach((l) => { try { l('remote'); } catch (e) { console.error(e); } }));
+  }
+
+  TB.db = {
+    get() { return {}; }, // the data is on the server now
+    subscribe(fn) { connect(); listeners.add(fn); return () => listeners.delete(fn); },
+  };
+})(window.TB = window.TB || {});
+
+</script>
+  <script>/* js/ui.js */
+'use strict';
+// Shared UI helpers: toasts, modals, error messages, small components.
+(function (TB) {
+  const { esc, t } = TB;
+  const U = TB.util;
+
+  function toast(message, type = 'info', ms = 3800) {
+    const root = document.getElementById('toasts');
+    const el = document.createElement('div');
+    el.className = 'toast toast-' + type;
+    el.textContent = message;
+    root.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, ms);
+  }
+
+  function errorText(err) {
+    if (err instanceof TB.AppError) {
+      if (err.code === 'validation') return t('validation.' + (err.extra.msg || 'required'));
+      return t('errors.' + err.code);
+    }
+    console.error(err);
+    return t('errors.unknown');
+  }
+
+  // Show a field-level error if the error points to a field in `form`, otherwise a toast
+  function showError(err, form) {
+    if (form) clearErrors(form);
+    if (form && err instanceof TB.AppError && err.code === 'validation' && err.extra.field) {
+      const field = form.querySelector(`[name="${err.extra.field}"]`) || form.querySelector(`[data-field="${err.extra.field}"]`);
+      if (field) {
+        const wrap = field.closest('.field') || field.parentElement;
+        wrap.classList.add('has-error');
+        const msg = document.createElement('div');
+        msg.className = 'field-error';
+        msg.textContent = errorText(err);
+        wrap.appendChild(msg);
+        if (field.focus) field.focus();
+        return;
+      }
+    }
+    toast(errorText(err), 'error');
+  }
+  function clearErrors(form) {
+    form.querySelectorAll('.has-error').forEach((e) => e.classList.remove('has-error'));
+    form.querySelectorAll('.field-error').forEach((e) => e.remove());
+  }
+
+  // Run an async action while the button shows a spinner
+  async function busy(btn, fn, label) {
+    const html = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+    btn.innerHTML = `<span class="spinner" aria-hidden="true"></span>${esc(label || t('common.wait'))}`;
+    try { return await fn(); } finally {
+      if (btn.isConnected) { btn.disabled = false; btn.classList.remove('is-busy'); btn.innerHTML = html; }
+    }
+  }
+
+  // ---------- modal ----------
+  let lastFocus = null;
+  function openModal({ title, body, size = '', onMount }) {
+    const root = document.getElementById('modalRoot');
+    lastFocus = document.activeElement;
+    root.innerHTML = `
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal ${size}" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-head">
+          <h2 id="modalTitle">${esc(title)}</h2>
+          <button class="icon-btn" data-close aria-label="${esc(t('common.close'))}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">${body}</div>
+      </div>`;
+    root.classList.add('open');
+    document.body.classList.add('no-scroll');
+    root.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeModal));
+    const modal = root.querySelector('.modal');
+    const first = modal.querySelector('input, select, textarea, button:not([data-close])');
+    (first || modal).focus();
+    if (onMount) onMount(modal);
+    return modal;
+  }
+  function closeModal() {
+    const root = document.getElementById('modalRoot');
+    if (!root.classList.contains('open')) return;
+    root.classList.remove('open');
+    root.innerHTML = '';
+    document.body.classList.remove('no-scroll');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  function confirmDialog({ title, text, confirm, danger }) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; closeModal(); resolve(v); } };
+      const modal = openModal({
+        title,
+        size: 'modal-sm',
+        body: `<p class="muted">${esc(text)}</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" data-no>${esc(t('common.back'))}</button>
+            <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(confirm || t('common.confirm'))}</button>
+          </div>`,
+      });
+      modal.querySelector('[data-yes]').addEventListener('click', () => finish(true));
+      modal.querySelector('[data-no]').addEventListener('click', () => finish(false));
+      document.querySelectorAll('#modalRoot [data-close]').forEach((el) => el.addEventListener('click', () => resolve(false)));
+    });
+  }
+
+  // ---------- components ----------
+  function img(src, name, cls = '') {
+    const fallback = U.coverDataUrl(name);
+    return `<img class="${cls}" src="${esc(src || fallback)}" alt="${esc(name)}" loading="lazy" data-fallback="${esc(fallback)}">`;
+  }
+  // Swap broken images for the generated cover (event delegation, capture phase)
+  document.addEventListener('error', (e) => {
+    const el = e.target;
+    if (el.tagName === 'IMG' && el.dataset.fallback && el.src !== el.dataset.fallback) el.src = el.dataset.fallback;
+  }, true);
+
+  function statusBadge(status) {
+    return `<span class="badge badge-${esc(status)}">${esc(t('status.' + status))}</span>`;
+  }
+
+  function empty(icon, title, text, action) {
+    return `<div class="empty">
+      <div class="empty-icon" aria-hidden="true">${icon}</div>
+      <h3>${esc(title)}</h3>
+      ${text ? `<p class="muted">${esc(text)}</p>` : ''}
+      ${action || ''}
+    </div>`;
+  }
+
+  const icons = {
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.5 5.4"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    table: '<svg viewBox="0 0 24 24"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    plate: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    arrowLeft: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+    scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l2-6H14M14 6h2.5l2.5 5M3 13.5h7l1.5 3.5"/><path d="M4 9h5v4.5"/></svg>',
+  };
+  const icon = (name, cls = 'ic') => `<span class="${cls}" aria-hidden="true">${icons[name] || ''}</span>`;
+
+  // ---------- custom dropdown ----------
+  // Native <select> popups can't be styled (white list on most devices), so the select stays in the
+  // form as the source of truth (hidden) and a styled button + listbox drives it.
+  let openDropdown = null;
+  function closeDropdown() { if (openDropdown) { openDropdown.close(); openDropdown = null; } }
+  document.addEventListener('click', (e) => { if (openDropdown && !openDropdown.root.contains(e.target)) closeDropdown(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openDropdown) { const b = openDropdown.btn; closeDropdown(); b.focus(); } });
+
+  let dropdownSeq = 0;
+  function enhanceSelect(select) {
+    const id = 'dd' + (++dropdownSeq);
+    const root = select.closest('.search-field') || select.parentElement;
+    root.classList.add('dd');
+    select.hidden = true;
+    select.tabIndex = -1;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', id);
+    const label = root.querySelector('.sr-only');
+    if (label) btn.setAttribute('aria-label', label.textContent);
+    const list = document.createElement('ul');
+    list.className = 'dd-list';
+    list.id = id;
+    list.setAttribute('role', 'listbox');
+    list.hidden = true;
+    select.after(btn, list);
+
+    const opts = () => Array.from(select.options);
+    let active = 0;
+
+    function sync() {
+      const cur = select.selectedOptions[0] || select.options[0];
+      btn.innerHTML = `<span class="dd-value">${esc(cur ? cur.textContent : '')}</span><span class="dd-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>`;
+      root.classList.toggle('dd-filled', !!select.value);
+    }
+    function renderList() {
+      list.innerHTML = opts().map((o, i) => `<li role="option" id="${id}-${i}" data-i="${i}" class="dd-opt${i === active ? ' dd-active' : ''}" aria-selected="${o.selected}">
+        <span>${esc(o.textContent)}</span>${o.selected ? `<span class="dd-check" aria-hidden="true">${icons.check}</span>` : ''}</li>`).join('');
+      btn.setAttribute('aria-activedescendant', `${id}-${active}`);
+      const el = list.children[active];
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      closeDropdown();
+      active = Math.max(0, select.selectedIndex);
+      list.hidden = false;
+      root.classList.add('dd-open');
+      btn.setAttribute('aria-expanded', 'true');
+      renderList();
+      openDropdown = api;
+    }
+    function close() {
+      list.hidden = true;
+      root.classList.remove('dd-open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-activedescendant');
+    }
+    function choose(i) {
+      const changed = select.selectedIndex !== i;
+      select.selectedIndex = i;
+      sync();
+      closeDropdown();
+      btn.focus();
+      if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    btn.addEventListener('click', () => (list.hidden ? open() : closeDropdown()));
+    btn.addEventListener('keydown', (e) => {
+      const n = select.options.length;
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        if (list.hidden) return open();
+        if (e.key === 'ArrowDown') active = Math.min(n - 1, active + 1);
+        if (e.key === 'ArrowUp') active = Math.max(0, active - 1);
+        if (e.key === 'Home') active = 0;
+        if (e.key === 'End') active = n - 1;
+        renderList();
+      } else if ((e.key === 'Enter' || e.key === ' ') && !list.hidden) {
+        e.preventDefault();
+        choose(active);
+      } else if (e.key === 'Tab') closeDropdown();
+    });
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus on the button
+    list.addEventListener('click', (e) => { const li = e.target.closest('[data-i]'); if (li) choose(Number(li.dataset.i)); });
+    list.addEventListener('mousemove', (e) => {
+      const li = e.target.closest('[data-i]');
+      if (li && Number(li.dataset.i) !== active) { active = Number(li.dataset.i); renderList(); }
+    });
+    select.addEventListener('change', sync);
+
+    const api = { root, btn, close, sync };
+    sync();
+    return api;
+  }
+
+  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons };
+})(window.TB);
+
+</script>
+  <script>/* js/cart.js */
+'use strict';
+// Delivery cart: dishes from ONE restaurant, kept in this browser until the order is placed.
+// Stores only ids and quantities; the API re-reads names and prices when the order is created.
+(function (TB) {
+  const KEY = 'tablebook.cart';
+  const listeners = new Set();
+
+  function read() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (c && c.restaurantId && c.items && typeof c.items === 'object') return c;
+    } catch { /* ignore */ }
+    return { restaurantId: null, items: {} };
+  }
+  function write(c) {
+    try {
+      if (c.restaurantId && Object.keys(c.items).length) localStorage.setItem(KEY, JSON.stringify(c));
+      else localStorage.removeItem(KEY);
+    } catch { /* storage unavailable */ }
+    listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+  }
+
+  const get = () => read();
+  const count = () => Object.values(read().items).reduce((n, q) => n + q, 0);
+
+  // Sets the quantity of a dish (0 removes it). Returns false if the cart holds another restaurant's dishes.
+  function setQty(restaurantId, menuId, qty) {
+    const c = read();
+    if (c.restaurantId && c.restaurantId !== restaurantId && Object.keys(c.items).length) return false;
+    c.restaurantId = restaurantId;
+    qty = Math.max(0, Math.min(TB.api.MAX_QTY, Math.floor(qty)));
+    if (qty) c.items[menuId] = qty; else delete c.items[menuId];
+    write(c);
+    return true;
+  }
+
+  function clear() { write({ restaurantId: null, items: {} }); }
+  function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+
+  // Cart changed in another tab
+  window.addEventListener('storage', (e) => { if (e.key === KEY) listeners.forEach((fn) => fn()); });
+
+  TB.cart = { get, count, setQty, clear, subscribe };
+})(window.TB);
+
+</script>
+  <!-- views -->
+  <script>/* js/views/home.js */
+'use strict';
+(function (TB) {
+  const { esc, t, fmt } = TB;
+  const { ui } = TB;
+  const FILTER_KEY = 'tablebook.filters';
+  TB.views = TB.views || {};
+
+  function card(r) {
+    return `<article class="card venue-card">
+      <a href="#/r/${esc(r.id)}" class="venue-media" tabindex="-1" aria-hidden="true">${ui.img(r.image, r.name)}</a>
+      <div class="venue-body">
+        <div class="venue-top">
+          <div class="chips">${r.cuisine.map((c) => `<span class="chip">${esc(t('cuisine.' + c))}</span>`).join('')}</div>
+          ${r.deliveryOpen ? `<a class="btn btn-delivery btn-sm" href="#/r/${esc(r.id)}?menu=1">${ui.icon('scooter')}${esc(t('delivery.badge'))}</a>` : ''}
+        </div>
+        <h3 class="venue-title"><a href="#/r/${esc(r.id)}">${esc(r.name)}</a></h3>
+        <p class="venue-meta">${ui.icon('pin')}${esc(t('city.' + r.city))}, ${esc(r.address)}</p>
+        <p class="venue-desc">${esc(r.description)}</p>
+        <div class="venue-foot">
+          <span class="venue-facts">
+            <span>${ui.icon('clock')}${esc(r.open)}–${esc(r.close)}</span>
+            <span>${ui.icon('wallet')}${esc(t('venue.avgCheckShort', { v: fmt.money(r.avgCheck) }))}</span>
+          </span>
+          ${r.tableCount ? `<a class="btn btn-primary btn-sm" href="#/r/${esc(r.id)}">${esc(t('venue.book'))}</a>` : ''}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  const HERO_PHOTO = 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=70';
+
+  TB.views.home = async (ctx) => {
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(FILTER_KEY) || '{}'); } catch { /* ignore */ }
+    const f = { q: saved.q || '', city: saved.city || '', cuisine: saved.cuisine || '' };
+    const opts = await TB.api.filters();
+
+    ctx.main.innerHTML = `
+      <section class="hero">
+        <img class="hero-photo" src="${HERO_PHOTO}" alt="" aria-hidden="true" decoding="async">
+        <div class="container hero-inner">
+          <h1>${esc(t('home.title'))}</h1>
+          <p class="hero-sub">${esc(t('home.subtitle'))}</p>
+          <form class="search" id="search" role="search">
+            <label class="search-field search-q">
+              ${ui.icon('search')}
+              <span class="sr-only">${esc(t('home.searchLabel'))}</span>
+              <input type="search" name="q" value="${esc(f.q)}" placeholder="${esc(t('home.searchPlaceholder'))}" autocomplete="off">
+            </label>
+            <label class="search-field">
+              ${ui.icon('pin')}
+              <span class="sr-only">${esc(t('home.city'))}</span>
+              <select name="city">
+                <option value="">${esc(t('home.allCities'))}</option>
+                ${opts.cities.map((c) => `<option value="${c}"${c === f.city ? ' selected' : ''}>${esc(t('city.' + c))}</option>`).join('')}
+              </select>
+            </label>
+            <label class="search-field">
+              ${ui.icon('plate')}
+              <span class="sr-only">${esc(t('home.cuisine'))}</span>
+              <select name="cuisine">
+                <option value="">${esc(t('home.allCuisines'))}</option>
+                ${opts.cuisines.map((c) => `<option value="${c}"${c === f.cuisine ? ' selected' : ''}>${esc(t('cuisine.' + c))}</option>`).join('')}
+              </select>
+            </label>
+          </form>
+          <div class="cuisine-pills" id="pills">
+            ${opts.cuisines.map((c) => `<button type="button" class="pill${c === f.cuisine ? ' active' : ''}" data-cuisine="${c}">${esc(t('cuisine.' + c))}</button>`).join('')}
+          </div>
+        </div>
+      </section>
+      <section class="container section">
+        <div class="section-head">
+          <h2 id="resultsTitle"></h2>
+          <button class="btn btn-ghost btn-sm" id="resetFilters" hidden>${esc(t('home.reset'))}</button>
+        </div>
+        <div class="grid venues" id="results" aria-live="polite"></div>
+      </section>`;
+
+    const form = document.getElementById('search');
+    const results = document.getElementById('results');
+    const dropdowns = [form.city, form.cuisine].map(ui.enhanceSelect);
+
+    async function refresh() {
+      dropdowns.forEach((d) => d.sync()); // pills / reset change the selects programmatically
+      Object.assign(f, TB.util.formData(form));
+      try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); } catch { /* ignore */ }
+      const list = await TB.api.listRestaurants(f);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('resultsTitle').textContent = t('home.found', { n: list.length });
+      document.getElementById('resetFilters').hidden = !(f.q || f.city || f.cuisine);
+      TB.util.$$('#pills .pill').forEach((p) => p.classList.toggle('active', p.dataset.cuisine === f.cuisine));
+      const filtered = f.q || f.city || f.cuisine;
+      const isAdmin = ctx.user && ctx.user.role === 'admin';
+      results.innerHTML = list.length
+        ? list.map(card).join('')
+        : filtered
+          ? ui.empty('🔍', t('home.noResults'), t('home.noResultsHint'))
+          : ui.empty('🍽', t('home.noVenues'), t(isAdmin ? 'home.noVenuesAdmin' : 'home.noVenuesHint'),
+            isAdmin ? `<a class="btn btn-primary" href="#/admin/restaurants">${esc(t('admin.restaurants.add'))}</a>` : '');
+    }
+
+    form.addEventListener('input', TB.util.debounce(refresh, 150));
+    form.addEventListener('change', refresh);
+    form.addEventListener('submit', (e) => { e.preventDefault(); refresh(); });
+    document.getElementById('pills').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cuisine]');
+      if (!b) return;
+      form.cuisine.value = form.cuisine.value === b.dataset.cuisine ? '' : b.dataset.cuisine;
+      refresh();
+    });
+    document.getElementById('resetFilters').addEventListener('click', () => {
+      form.q.value = ''; form.city.value = ''; form.cuisine.value = '';
+      refresh();
+    });
+    ctx.onData(refresh);
+    await refresh();
+  };
+})(window.TB);
+
+</script>
+  <script>/* js/views/restaurant.js */
+'use strict';
+// Restaurant page with the booking form and live table availability.
+(function (TB) {
+  const { esc, t, fmt, ui } = TB;
+  const U = TB.util;
+  TB.views = TB.views || {};
+
+  const DAY_CHIPS = 7;
+
+  TB.views.restaurant = async (ctx) => {
+    const r = await TB.api.getRestaurant(ctx.params[0]);
+    const user = ctx.user;
+    const today = U.today();
+    const maxDate = U.addDays(today, TB.api.MAX_DAYS_AHEAD);
+    const state = {
+      date: ctx.query.get('date') || today,
+      guests: Math.min(Math.max(1, Number(ctx.query.get('guests')) || 2), Math.max(1, r.maxSeats)),
+      time: null,
+      tableId: null,
+      slots: [],
+      tables: [],
+    };
+    if (!U.isDate(state.date) || state.date < today || state.date > maxDate) state.date = today;
+
+    ctx.main.innerHTML = `
+      <div class="venue-hero">${ui.img(r.image, r.name)}</div>
+      <div class="container venue-page">
+        <div class="venue-main">
+        <section class="venue-info">
+          <a href="#/" class="back-link">${ui.icon('arrowLeft')}${esc(t('common.allRestaurants'))}</a>
+          <div class="chips">${r.cuisine.map((c) => `<span class="chip">${esc(t('cuisine.' + c))}</span>`).join('')}</div>
+          <h1>${esc(r.name)}</h1>
+          <p class="lead">${esc(r.description)}</p>
+          <ul class="facts">
+            <li>${ui.icon('pin')}<div><strong>${esc(t('venue.address'))}</strong><span>${esc(t('city.' + r.city))}, ${esc(r.address)}</span></div></li>
+            <li>${ui.icon('clock')}<div><strong>${esc(t('venue.hours'))}</strong><span>${esc(r.open)}–${esc(r.close)}</span></div></li>
+            <li>${ui.icon('wallet')}<div><strong>${esc(t('venue.avgCheck'))}</strong><span>${esc(fmt.money(r.avgCheck))}</span></div></li>
+            <li>${ui.icon('phone')}<div><strong>${esc(t('venue.phone'))}</strong><a href="tel:${esc(r.phone)}">${esc(U.formatPhone(r.phone))}</a></div></li>
+            <li>${ui.icon('table')}<div><strong>${esc(t('venue.tables'))}</strong><span>${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))}</span></div></li>
+            <li>${ui.icon('calendar')}<div><strong>${esc(t('venue.duration'))}</strong><span>${esc(t('venue.durationInfo', { h: (r.durationMin / 60).toLocaleString() }))}</span></div></li>
+          </ul>
+          ${r.deliveryOpen ? `<a class="btn btn-delivery delivery-link" href="#/r/${esc(r.id)}" data-scroll-menu>${ui.icon('scooter')}${esc(t('delivery.orderHome'))}</a>` : ''}
+        </section>
+        <div id="menuMount"></div>
+        </div>
+
+        <aside class="booking-panel card" aria-labelledby="bookTitle">
+          <div class="booking-head">
+            <h2 id="bookTitle">${esc(t('booking.title'))}</h2>
+            <span class="live" title="${esc(t('booking.liveHint'))}"><span class="live-dot"></span>${esc(t('booking.live'))}</span>
+          </div>
+          ${r.tableCount === 0 ? `<p class="muted">${esc(t('booking.noTables'))}</p>` : `
+          <form id="bookForm" novalidate>
+            <div class="field" data-field="date">
+              <span class="label">${ui.icon('calendar')}${esc(t('booking.date'))}</span>
+              <div class="day-chips" id="dayChips"></div>
+              <input type="date" name="date" class="input input-sm" min="${today}" max="${maxDate}" value="${esc(state.date)}" aria-label="${esc(t('booking.otherDate'))}">
+            </div>
+            <div class="field" data-field="guests">
+              <span class="label">${ui.icon('users')}${esc(t('booking.guests'))}</span>
+              <div class="stepper">
+                <button type="button" class="icon-btn" data-step="-1" aria-label="${esc(t('booking.lessGuests'))}">−</button>
+                <output id="guestsOut" aria-live="polite"></output>
+                <button type="button" class="icon-btn" data-step="1" aria-label="${esc(t('booking.moreGuests'))}">+</button>
+              </div>
+            </div>
+            <div class="field" data-field="time">
+              <span class="label">${ui.icon('clock')}${esc(t('booking.time'))}</span>
+              <div class="slots" id="slots" role="radiogroup" aria-label="${esc(t('booking.time'))}"></div>
+            </div>
+            <div class="field" data-field="table" id="tablesField" hidden>
+              <span class="label">${ui.icon('table')}${esc(t('booking.table'))}</span>
+              <div class="tables" id="tables" role="radiogroup" aria-label="${esc(t('booking.table'))}"></div>
+              <div class="legend"><span class="lg lg-free"></span>${esc(t('booking.legendFree'))}<span class="lg lg-busy"></span>${esc(t('booking.legendBusy'))}<span class="lg lg-small"></span>${esc(t('booking.legendSmall'))}</div>
+            </div>
+            <div id="contactBlock" hidden>
+              ${user ? `
+              <div class="field">
+                <label class="label" for="bName">${esc(t('booking.name'))}</label>
+                <input class="input" id="bName" name="name" value="${esc(user.name)}" autocomplete="name" required>
+              </div>
+              <div class="field">
+                <label class="label" for="bPhone">${esc(t('booking.phone'))}</label>
+                <input class="input" id="bPhone" name="phone" type="tel" value="${esc(U.formatPhone(user.phone))}" autocomplete="tel" placeholder="+374 XX XXX XXX" required>
+              </div>
+              <div class="field">
+                <label class="label" for="bNote">${esc(t('booking.note'))} <span class="muted">${esc(t('common.optional'))}</span></label>
+                <textarea class="input" id="bNote" name="note" rows="2" maxlength="300" placeholder="${esc(t('booking.notePlaceholder'))}"></textarea>
+              </div>` : ''}
+            </div>
+            <!-- Always visible: the button stays disabled (with a hint above it) until a time and table are chosen -->
+            <div class="summary" id="summary"></div>
+            ${r.cancelFee ? `<p class="hint cancel-policy">${esc(t('booking.cancelPolicy', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(r.cancelFee) }))}</p>` : ''}
+            ${user
+              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(t('booking.submit'))}</button>`
+              : `<a class="btn btn-primary btn-block btn-lg" id="loginToBook" href="#/login">${esc(t('booking.loginToBook'))}</a>
+                 <p class="muted center small">${esc(t('booking.loginHint'))}</p>`}
+          </form>`}
+        </aside>
+      </div>`;
+
+    const toMenu = ctx.main.querySelector('[data-scroll-menu]');
+    if (toMenu) toMenu.addEventListener('click', (e) => { e.preventDefault(); const m = document.getElementById('menu'); if (m) m.scrollIntoView({ behavior: 'smooth' }); });
+    await TB.delivery.menuSection(ctx, r, document.getElementById('menuMount'));
+    // Came from a card's "Order" button: jump straight to the menu
+    if (ctx.query.get('menu') !== null) {
+      const m = document.getElementById('menu');
+      if (m) requestAnimationFrame(() => m.scrollIntoView());
+    }
+
+    if (r.tableCount === 0) return;
+    const form = document.getElementById('bookForm');
+    // Unpaid penalty: booking is blocked until the venue marks it paid — say so before the customer fills the form
+    if (user) {
+      const notice = TB.penaltyNotice(await TB.api.myPenalties());
+      if (notice && ctx.isCurrent()) form.insertAdjacentHTML('beforebegin', notice);
+    }
+
+    function renderDays() {
+      const chips = [];
+      for (let i = 0; i < DAY_CHIPS; i++) {
+        const d = U.addDays(today, i);
+        const label = i === 0 ? t('booking.today') : i === 1 ? t('booking.tomorrow') : fmt.weekday(d);
+        chips.push(`<button type="button" class="day${d === state.date ? ' active' : ''}" data-date="${d}" aria-pressed="${d === state.date}">
+          <span>${esc(label)}</span><strong>${esc(fmt.date(d, { day: 'numeric' }))}</strong><small>${esc(fmt.date(d, { month: 'short' }))}</small></button>`);
+      }
+      document.getElementById('dayChips').innerHTML = chips.join('');
+      form.date.value = state.date;
+    }
+
+    async function loadSlots() {
+      document.getElementById('guestsOut').textContent = t('booking.guestsN', { n: state.guests });
+      form.querySelector('[data-step="-1"]').disabled = state.guests <= 1;
+      form.querySelector('[data-step="1"]').disabled = state.guests >= r.maxSeats;
+      state.slots = await TB.api.slots(r.id, state.date, state.guests);
+      if (!ctx.isCurrent()) return;
+      const box = document.getElementById('slots');
+      if (!state.slots.length) {
+        box.innerHTML = `<p class="muted small">${esc(state.date === today ? t('booking.noSlotsToday') : t('booking.noSlots'))}</p>`;
+      } else {
+        box.innerHTML = state.slots.map((s) => `<button type="button" role="radio" class="slot${s.time === state.time ? ' active' : ''}"
+          data-time="${s.time}" aria-checked="${s.time === state.time}" ${s.free ? '' : 'disabled'}
+          title="${esc(s.free ? t('booking.freeTables', { n: s.free }) : t('booking.full'))}">
+          ${esc(s.time)}<small>${esc(s.free ? t('booking.freeShort', { n: s.free }) : t('booking.fullShort'))}</small></button>`).join('');
+      }
+      const cur = state.slots.find((s) => s.time === state.time);
+      if (state.time && (!cur || !cur.free)) {
+        if (cur) ui.toast(t('booking.slotGone', { time: state.time }), 'warn');
+        state.time = null;
+        state.tableId = null;
+      }
+      await loadTables();
+    }
+
+    async function loadTables() {
+      const field = document.getElementById('tablesField');
+      const contact = document.getElementById('contactBlock');
+      if (!state.time) {
+        field.hidden = true; contact.hidden = true;
+        state.tableId = null;
+        renderSummary();
+        return;
+      }
+      state.tables = await TB.api.tablesAt(r.id, state.date, state.time, state.guests);
+      if (!ctx.isCurrent()) return;
+      field.hidden = false;
+      const sel = state.tables.find((x) => x.id === state.tableId);
+      if (state.tableId && (!sel || sel.status !== 'free')) {
+        ui.toast(t('booking.tableGone'), 'warn');
+        state.tableId = null;
+      }
+      // Pre-select the best-fitting free table
+      if (!state.tableId) {
+        const best = state.tables.filter((x) => x.status === 'free').sort((a, b) => a.seats - b.seats)[0];
+        if (best) state.tableId = best.id;
+      }
+      document.getElementById('tables').innerHTML = state.tables.map((x) => `
+        <button type="button" role="radio" class="tbl tbl-${x.status}${x.id === state.tableId ? ' active' : ''}" data-id="${esc(x.id)}"
+          aria-checked="${x.id === state.tableId}" ${x.status === 'free' ? '' : 'disabled'}
+          title="${esc(t('booking.tableStatus.' + x.status))}">
+          <span class="tbl-shape tbl-s${Math.min(x.seats, 12)}" aria-hidden="true">${Array.from({ length: Math.min(x.seats, 12) }, () => '<i></i>').join('')}</span>
+          <strong>${esc(t('booking.tableN', { n: x.label }))}</strong>
+          <small>${esc(t('booking.seats', { n: x.seats }))} · ${esc(t('zone.' + x.zone))}</small>
+          <em>${esc(t('booking.tableStatus.' + x.status))}</em>
+        </button>`).join('');
+      contact.hidden = false;
+      renderSummary();
+    }
+
+    function renderSummary() {
+      const tb = state.time ? state.tables.find((x) => x.id === state.tableId) : null;
+      const box = document.getElementById('summary');
+      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>`; }
+      else {
+        box.innerHTML = `<dl>
+          <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</dd></div>
+          <div><dt>${esc(t('booking.time'))}</dt><dd>${esc(state.time)}–${esc(U.fromMin((U.toMin(state.time) + r.durationMin) % 1440))}</dd></div>
+          <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: state.guests }))}</dd></div>
+          <div><dt>${esc(t('booking.table'))}</dt><dd>${esc(t('booking.tableN', { n: tb.label }))}, ${esc(t('zone.' + tb.zone))}</dd></div>
+        </dl>`;
+      }
+      const btn = document.getElementById('submitBtn');
+      if (btn) btn.disabled = !tb;
+      const lb = document.getElementById('loginToBook');
+      if (lb) {
+        const next = `/r/${r.id}?date=${state.date}&guests=${state.guests}`;
+        lb.href = '#/login?next=' + encodeURIComponent(next);
+      }
+    }
+
+    // ---------- events ----------
+    document.getElementById('dayChips').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-date]');
+      if (!b) return;
+      state.date = b.dataset.date; state.time = null; state.tableId = null;
+      renderDays(); loadSlots().catch((err) => ui.showError(err, form));
+    });
+    form.date.addEventListener('change', () => {
+      if (!U.isDate(form.date.value) || form.date.value < today || form.date.value > maxDate) { form.date.value = state.date; return; }
+      state.date = form.date.value; state.time = null; state.tableId = null;
+      renderDays(); loadSlots().catch((err) => ui.showError(err, form));
+    });
+    form.addEventListener('click', (e) => {
+      const step = e.target.closest('[data-step]');
+      if (step) {
+        state.guests = Math.min(Math.max(1, state.guests + Number(step.dataset.step)), r.maxSeats);
+        state.tableId = null;
+        loadSlots().catch((err) => ui.showError(err, form));
+        return;
+      }
+      const slot = e.target.closest('.slot');
+      if (slot && !slot.disabled) {
+        state.time = slot.dataset.time; state.tableId = null;
+        TB.util.$$('.slot', form).forEach((s) => { const on = s === slot; s.classList.toggle('active', on); s.setAttribute('aria-checked', on); });
+        loadTables().catch((err) => ui.showError(err, form));
+        return;
+      }
+      const tbl = e.target.closest('.tbl');
+      if (tbl && !tbl.disabled) {
+        state.tableId = tbl.dataset.id;
+        TB.util.$$('.tbl', form).forEach((x) => { const on = x === tbl; x.classList.toggle('active', on); x.setAttribute('aria-checked', on); });
+        renderSummary();
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!user) return;
+      const btn = document.getElementById('submitBtn');
+      ui.clearErrors(form);
+      const data = TB.util.formData(form);
+      try {
+        // The booking is saved as confirmed only after the API re-checks the table inside a lock.
+        const b = await ui.busy(btn, () => TB.api.createBooking({
+          restaurantId: r.id, tableId: state.tableId, date: state.date, time: state.time,
+          guests: state.guests, name: data.name, phone: data.phone, note: data.note,
+        }), t('booking.checking'));
+        ctx.go('/booking/' + b.id);
+      } catch (err) {
+        ui.showError(err, form);
+        if (err.code === 'table_taken' || err.code === 'slot_unavailable') {
+          state.tableId = null;
+          await loadSlots();
+        }
+      }
+    });
+
+    // Live updates: another tab/user booked or cancelled → refresh availability
+    ctx.onData(() => { if (ctx.isCurrent()) loadSlots().catch(() => {}); });
+    // Time moves on: drop slots that are now in the past
+    const timer = setInterval(() => loadSlots().catch(() => {}), 60000);
+    ctx.onCleanup(() => clearInterval(timer));
+
+    // No date in the link and nothing free today (e.g. late evening): open on the first day that has free times
+    if (!ctx.query.get('date')) {
+      for (let i = 0; i < DAY_CHIPS; i++) {
+        const d = U.addDays(today, i);
+        if ((await TB.api.slots(r.id, d, state.guests)).some((s) => s.free)) { state.date = d; break; }
+      }
+      if (!ctx.isCurrent()) return;
+    }
+    renderDays();
+    await loadSlots();
+  };
+})(window.TB);
+
+</script>
+  <script>/* js/views/auth.js */
+'use strict';
+(function (TB) {
+  const { esc, t, ui } = TB;
+  TB.views = TB.views || {};
+
+  // Only allow in-app paths as the post-login target
+  function nextPath(ctx) {
+    const n = ctx.query.get('next') || '';
+    return /^\/[\w\-/?=&.%]*$/.test(n) && !n.startsWith('//') ? n : '/';
+  }
+
+  function shell(title, sub, body, foot) {
+    return `<div class="container auth-wrap">
+      <div class="card auth-card">
+        <h1>${esc(title)}</h1>
+        <p class="muted">${esc(sub)}</p>
+        ${body}
+        <p class="auth-foot muted">${foot}</p>
+      </div>
+    </div>`;
+  }
+
+  TB.views.login = async (ctx) => {
+    if (ctx.user) return ctx.go(nextPath(ctx));
+    const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
+    ctx.main.innerHTML = shell(t('auth.loginTitle'), t('auth.loginSub'), `
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label class="label" for="email">${esc(t('auth.email'))}</label>
+          <input class="input" id="email" name="email" type="text" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label class="label" for="password">${esc(t('auth.password'))}</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">${esc(t('auth.loginBtn'))}</button>
+      </form>`,
+    `${esc(t('auth.noAccount'))} <a href="#/register${nextQs}">${esc(t('auth.registerLink'))}</a>`);
+
+    const form = document.getElementById('authForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ui.clearErrors(form);
+      try {
+        const u = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.login(TB.util.formData(form)));
+        ui.toast(t('auth.welcome', { name: u.name }), 'success');
+        ctx.go(nextPath(ctx));
+      } catch (err) { ui.showError(err, form); }
+    });
+  };
+
+  TB.views.register = async (ctx) => {
+    if (ctx.user) return ctx.go(nextPath(ctx));
+    // Every visit (including a reload of the code step) starts from the form; an unfinished registration is dropped
+    TB.api.cancelRegistration();
+    const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
+    ctx.main.innerHTML = shell(t('auth.registerTitle'), t('auth.registerSub'), `
+      <form id="authForm" novalidate>
+        <div class="field">
+          <label class="label" for="name">${esc(t('auth.name'))}</label>
+          <input class="input" id="name" name="name" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label class="label" for="email">${esc(t('auth.email'))}</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label class="label" for="phone">${esc(t('auth.phone'))}</label>
+          <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+374 XX XXX XXX" required>
+        </div>
+        <div class="field">
+          <label class="label" for="password">${esc(t('auth.password'))}</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+          <small class="hint">${esc(t('auth.passwordHint'))}</small>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">${esc(t('auth.registerBtn'))}</button>
+      </form>`,
+    `${esc(t('auth.haveAccount'))} <a href="#/login${nextQs}">${esc(t('auth.loginLink'))}</a>`);
+
+    const form = document.getElementById('authForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ui.clearErrors(form);
+      try {
+        const sent = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.register(TB.util.formData(form)));
+        codeStep(ctx, sent);
+      } catch (err) { ui.showError(err, form); }
+    });
+  };
+
+  // Step 2 of registration: enter the 6-digit code sent to the email
+  function codeStep(ctx, sent) {
+    const testBox = (code) => code ? `<div class="notice code-test"><strong>${esc(t('auth.code.testTitle'))}</strong> ${esc(t('auth.code.testText'))} <span class="code">${esc(code)}</span></div>` : '';
+    ctx.main.innerHTML = shell(t('auth.code.title'), t('auth.code.sub', { email: sent.email }), `
+      <div id="testBox">${testBox(sent.testCode)}</div>
+      <form id="codeForm" novalidate>
+        <div class="field">
+          <label class="label" for="code">${esc(t('auth.code.label'))}</label>
+          <input class="input code-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required>
+        </div>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">${esc(t('auth.code.confirm'))}</button>
+      </form>`,
+    `<button class="link-btn" id="resend" type="button">${esc(t('auth.code.resend'))}</button> · <a href="#/register" id="restart">${esc(t('auth.code.change'))}</a>`);
+
+    const form = document.getElementById('codeForm');
+    form.code.focus();
+    form.code.addEventListener('input', () => { form.code.value = form.code.value.replace(/\D/g, '').slice(0, 6); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ui.clearErrors(form);
+      try {
+        const u = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.confirmRegistration(form.code.value));
+        ui.toast(t('auth.registered', { name: u.name }), 'success', 5000);
+        ctx.go(nextPath(ctx));
+      } catch (err) { ui.showError(err, form); form.code.select(); }
+    });
+    document.getElementById('resend').addEventListener('click', async () => {
+      try {
+        const again = await TB.api.resendCode();
+        document.getElementById('testBox').innerHTML = testBox(again.testCode);
+        ui.toast(t('auth.code.resent'), 'success');
+        form.code.value = '';
+        form.code.focus();
+      } catch (err) { ui.showError(err); }
+    });
+    // "Change details" drops the pending registration and shows the form again
+    document.getElementById('restart').addEventListener('click', (e) => {
+      e.preventDefault();
+      TB.api.cancelRegistration();
+      TB.app.render();
+    });
+  }
+})(window.TB);
+
+</script>
+  <script>/* js/views/account.js */
+'use strict';
+// "My bookings" page and the booking details / confirmation page.
+(function (TB) {
+  const { esc, t, fmt, ui } = TB;
+  const U = TB.util;
+  TB.views = TB.views || {};
+
+  const endTime = (b) => U.fromMin((U.toMin(b.time) + b.durationMin) % 1440);
+
+  function bookingCard(b) {
+    const r = b.restaurant || { name: '—', address: '' };
+    return `<article class="card booking-card">
+      <div class="booking-thumb">${ui.img(r.image, r.name)}</div>
+      <div class="booking-main">
+        <div class="booking-top">
+          <h3><a href="#/booking/${esc(b.id)}">${esc(r.name)}</a></h3>
+          ${ui.statusBadge(b.status === 'confirmed' && !b.upcoming ? 'past' : b.status)}
+        </div>
+        <ul class="booking-facts">
+          <li>${ui.icon('calendar')}${esc(fmt.date(b.date, { weekday: 'short', day: 'numeric', month: 'long' }))}</li>
+          <li>${ui.icon('clock')}${esc(b.time)}–${esc(endTime(b))}</li>
+          <li>${ui.icon('users')}${esc(t('booking.guestsN', { n: b.guests }))}</li>
+          ${b.table ? `<li>${ui.icon('table')}${esc(t('booking.tableN', { n: b.table.label }))}</li>` : ''}
+        </ul>
+        <div class="booking-bottom">
+          <span class="code" title="${esc(t('booking.code'))}">${esc(b.code)}</span>
+          <span class="booking-actions">
+            <a class="btn btn-ghost btn-sm" href="#/booking/${esc(b.id)}">${esc(t('common.details'))}</a>
+            ${b.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel="${esc(b.id)}" data-fee="${esc(b.cancelFeeNow)}">${esc(t('booking.cancel'))}</button>` : ''}
+          </span>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  // `fee` > 0: cancelling now is late and the venue's penalty goes on the customer's account
+  async function cancelFlow(id, after, fee) {
+    fee = Number(fee) || 0;
+    const ok = await ui.confirmDialog({
+      title: t('booking.cancelTitle'),
+      text: fee ? t('booking.cancelLateText', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(fee) }) : t('booking.cancelText'),
+      confirm: fee ? t('booking.cancelLateConfirm', { v: fmt.money(fee) }) : t('booking.cancelConfirm'),
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const b = await TB.api.cancelBooking(id);
+      ui.toast(b.penalty ? t('booking.cancelledWithPenalty', { v: fmt.money(b.penalty.amount) }) : t('booking.cancelled'), b.penalty ? 'warn' : 'success', 5000);
+      after();
+    } catch (err) { ui.showError(err); }
+  }
+
+  // Unpaid penalties banner: shown on the account page and the restaurant booking panel
+  function penaltyNotice(list) {
+    const unpaid = list.filter((p) => p.status === 'unpaid');
+    if (!unpaid.length) return '';
+    const total = unpaid.reduce((n, p) => n + p.amount, 0);
+    return `<div class="notice penalty-notice"><strong>${esc(t('penalty.unpaidTitle', { v: fmt.money(total) }))}</strong>
+      <div>${esc(t('penalty.unpaidText'))}</div>
+      <ul>${unpaid.map((p) => `<li>${esc(p.restaurantName)} · <span class="code">${esc(p.bookingCode)}</span> · ${esc(fmt.money(p.amount))}</li>`).join('')}</ul></div>`;
+  }
+  TB.penaltyNotice = penaltyNotice;
+
+  TB.views.account = async (ctx) => {
+    let tab = ['history', 'orders'].includes(ctx.query.get('tab')) ? ctx.query.get('tab') : 'upcoming';
+    const user = ctx.user;
+    ctx.main.innerHTML = `
+      <div class="container section">
+        <div class="page-head">
+          <div>
+            <h1>${esc(t('account.title'))}</h1>
+            <p class="muted">${esc(t('account.hello', { name: user.name }))}</p>
+          </div>
+          <button class="btn btn-ghost" id="editProfile">${ui.icon('edit')}${esc(t('account.editProfile'))}</button>
+        </div>
+        <div id="penalties"></div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="upcoming"></button>
+          <button class="tab" role="tab" data-tab="history"></button>
+          <button class="tab" role="tab" data-tab="orders"></button>
+        </div>
+        <div class="booking-list" id="list"></div>
+      </div>`;
+
+    async function refresh() {
+      const [all, orders, fines] = await Promise.all([TB.api.myBookings(), TB.api.myOrders(), TB.api.myPenalties()]);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('penalties').innerHTML = penaltyNotice(fines);
+      const upcoming = all.filter((b) => b.status === 'confirmed' && b.upcoming);
+      const history = all.filter((b) => !(b.status === 'confirmed' && b.upcoming)).reverse();
+      const counts = { upcoming: upcoming.length, history: history.length, orders: orders.length };
+      U.$$('.tab', ctx.main).forEach((el) => {
+        const on = el.dataset.tab === tab;
+        el.classList.toggle('active', on);
+        el.setAttribute('aria-selected', on);
+        el.textContent = t('account.' + el.dataset.tab, { n: counts[el.dataset.tab] });
+      });
+      if (tab === 'orders') {
+        document.getElementById('list').innerHTML = orders.length
+          ? orders.map(TB.delivery.orderCard).join('')
+          : ui.empty('🛵', t('delivery.noOrders'), t('delivery.noOrdersHint'));
+        return;
+      }
+      const items = tab === 'upcoming' ? upcoming : history;
+      document.getElementById('list').innerHTML = items.length
+        ? items.map(bookingCard).join('')
+        : ui.empty('📅', t(tab === 'upcoming' ? 'account.emptyUpcoming' : 'account.emptyHistory'), '',
+          tab === 'upcoming' ? `<a class="btn btn-primary" href="#/">${esc(t('account.findTable'))}</a>` : '');
+    }
+
+    ctx.main.querySelector('.tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (b) { tab = b.dataset.tab; refresh(); }
+    });
+    document.getElementById('list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cancel]');
+      if (b) cancelFlow(b.dataset.cancel, refresh, b.dataset.fee);
+      const o = e.target.closest('[data-cancel-order]');
+      if (o) TB.delivery.cancelOrderFlow(o.dataset.cancelOrder, refresh);
+    });
+    document.getElementById('editProfile').addEventListener('click', () => {
+      const modal = ui.openModal({
+        title: t('account.editProfile'),
+        size: 'modal-sm',
+        body: `<form id="profileForm" novalidate>
+          <div class="field"><label class="label" for="pName">${esc(t('auth.name'))}</label>
+            <input class="input" id="pName" name="name" value="${esc(user.name)}" required></div>
+          <div class="field"><label class="label" for="pPhone">${esc(t('auth.phone'))}</label>
+            <input class="input" id="pPhone" name="phone" type="tel" value="${esc(U.formatPhone(user.phone))}" required></div>
+          <div class="field"><span class="label">${esc(t('auth.email'))}</span><div class="muted">${esc(user.email)}</div></div>
+          <div class="modal-actions"><button class="btn btn-primary" type="submit">${esc(t('common.save'))}</button></div>
+        </form>`,
+      });
+      const form = modal.querySelector('form');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          await ui.busy(form.querySelector('[type=submit]'), () => TB.api.updateProfile(U.formData(form)));
+          ui.toast(t('common.saved'), 'success');
+          TB.app.render();
+        } catch (err) { ui.showError(err, form); }
+      });
+    });
+
+    ctx.onData(refresh);
+    await refresh();
+  };
+
+  TB.views.booking = async (ctx) => {
+    const id = ctx.params[0];
+    async function draw() {
+      const b = await TB.api.getBooking(id);
+      if (!ctx.isCurrent()) return;
+      const r = b.restaurant || { name: '—', address: '', city: '' };
+      const confirmed = b.status === 'confirmed';
+      const fresh = ctx.query.get('new') !== null || (Date.now() - new Date(b.createdAt).getTime() < 60000);
+      ctx.main.innerHTML = `
+        <div class="container section narrow">
+          <a href="#/me" class="back-link">${ui.icon('arrowLeft')}${esc(t('nav.myBookings'))}</a>
+          <div class="card confirm-card">
+            <div class="confirm-head status-${esc(b.status)}">
+              ${confirmed ? `<div class="confirm-icon">${ui.icons.check}</div>` : ''}
+              <h1>${esc(confirmed ? (fresh && b.upcoming ? t('booking.confirmedTitle') : t('booking.detailsTitle')) : t('booking.detailsTitle'))}</h1>
+              <div>${ui.statusBadge(confirmed && !b.upcoming ? 'past' : b.status)}</div>
+              ${confirmed && fresh && b.upcoming ? `<p class="muted">${esc(t('booking.confirmedText'))}</p>` : ''}
+            </div>
+            <div class="confirm-code">
+              <span class="muted small">${esc(t('booking.code'))}</span>
+              <strong>${esc(b.code)}</strong>
+            </div>
+            <dl class="confirm-grid">
+              <div><dt>${esc(t('booking.place'))}</dt><dd><a href="#/r/${esc(r.id)}">${esc(r.name)}</a><br><span class="muted">${esc(r.city ? t('city.' + r.city) + ', ' : '')}${esc(r.address)}</span></dd></div>
+              <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(b.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</dd></div>
+              <div><dt>${esc(t('booking.time'))}</dt><dd>${esc(b.time)}–${esc(endTime(b))}</dd></div>
+              <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: b.guests }))}</dd></div>
+              <div><dt>${esc(t('booking.table'))}</dt><dd>${b.table ? esc(t('booking.tableN', { n: b.table.label }) + ', ' + t('zone.' + b.table.zone) + ' · ' + t('booking.seats', { n: b.table.seats })) : '—'}</dd></div>
+              <div><dt>${esc(t('booking.contact'))}</dt><dd>${esc(b.name)}<br><span class="muted">${esc(U.formatPhone(b.phone))}</span></dd></div>
+              ${b.note ? `<div class="span2"><dt>${esc(t('booking.note'))}</dt><dd>${esc(b.note)}</dd></div>` : ''}
+              ${b.status === 'cancelled' && b.cancelledAt ? `<div class="span2"><dt>${esc(t('booking.cancelledAt'))}</dt><dd>${esc(fmt.dateTime(b.cancelledAt))}${b.cancelledBy === 'admin' ? ' · ' + esc(t('booking.byVenue')) : ''}</dd></div>` : ''}
+              ${b.penalty ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd>${esc(fmt.money(b.penalty.amount))} · ${esc(t('penaltyStatus.' + b.penalty.status))}</dd></div>` : ''}
+              ${b.canCancel && b.cancelFeeNow ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd class="penalty-warn">${esc(t('booking.lateWarning', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(b.cancelFeeNow) }))}</dd></div>` : ''}
+            </dl>
+            <div class="confirm-actions">
+              ${r.phone ? `<a class="btn btn-ghost" href="tel:${esc(r.phone)}">${ui.icon('phone')}${esc(t('booking.callVenue'))}</a>` : ''}
+              ${b.canCancel ? `<button class="btn btn-danger-ghost" id="cancelBtn">${esc(t('booking.cancel'))}</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      const c = document.getElementById('cancelBtn');
+      if (c) c.addEventListener('click', () => cancelFlow(b.id, draw, b.cancelFeeNow));
+    }
+    ctx.onData(() => draw().catch(() => {}));
+    await draw();
+  };
+})(window.TB);
+
+</script>
+  <script>/* js/views/admin.js */
+'use strict';
+// Administrator dashboard: overview, restaurants, tables, bookings, users.
+(function (TB) {
+  const { esc, t, fmt, ui } = TB;
+  const U = TB.util;
+  const A = () => TB.api.admin;
+  TB.views = TB.views || {};
+
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'users'];
+
+  TB.views.admin = async (ctx) => {
+    const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
+    ctx.main.innerHTML = `
+      <div class="container section">
+        <div class="page-head"><h1>${esc(t('admin.title'))}</h1></div>
+        <nav class="tabs admin-tabs" aria-label="${esc(t('admin.title'))}">
+          ${TABS.map((x) => `<a class="tab${x === tab ? ' active' : ''}" href="#/admin/${x}" ${x === tab ? 'aria-current="page"' : ''}>${esc(t('admin.tabs.' + x))}</a>`).join('')}
+        </nav>
+        <div id="adminBody"></div>
+      </div>`;
+    const body = document.getElementById('adminBody');
+    const draw = () => SECTIONS[tab](ctx, body);
+    // Any data change (this tab or another) refreshes the open section, so counts never go stale.
+    // Batched: an action that saves and then redraws itself triggers only one extra redraw.
+    let pending = 0;
+    ctx.onData(() => {
+      clearTimeout(pending);
+      pending = setTimeout(() => { if (ctx.isCurrent()) draw().catch(() => {}); }, 50);
+    });
+    ctx.onCleanup(() => clearTimeout(pending));
+    await draw();
+  };
+
+  // ---------- overview ----------
+  async function overview(ctx, el) {
+    const s = await A().stats();
+    const stat = (label, v, cls = '') => `<div class="card stat ${cls}"><span class="muted small">${esc(label)}</span><strong>${esc(fmt.number(v))}</strong></div>`;
+    el.innerHTML = `
+      <div class="stats">
+        ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
+        ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
+        <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
+        ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
+        ${stat(t('admin.stats.upcoming'), s.upcoming)}
+        ${stat(t('admin.stats.cancelled'), s.cancelled)}
+        ${stat(t('admin.stats.restaurants'), s.restaurants)}
+        ${stat(t('admin.stats.tables'), s.tables)}
+        ${stat(t('admin.stats.users'), s.users)}
+      </div>
+      <div class="section-head"><h2>${esc(t('admin.nextBookings'))}</h2><a class="btn btn-ghost btn-sm" href="#/admin/bookings">${esc(t('admin.allBookings'))}</a></div>
+      ${s.next.length ? bookingsTable(s.next, false) : ui.empty('📅', t('admin.noBookings'))}
+      <div class="card danger-zone">
+        <div><strong>${esc(t('admin.data.title'))}</strong><p class="muted small">${esc(t('admin.data.text'))}</p></div>
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-sm" id="exportBtn">${esc(t('admin.data.export'))}</button>
+          <button class="btn btn-danger-ghost btn-sm" id="resetBtn">${esc(t('admin.data.reset'))}</button>
+        </div>
+      </div>`;
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      const data = await A().exportData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `table-book-${U.today()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      const ok = await ui.confirmDialog({ title: t('admin.data.reset'), text: t('admin.data.resetText'), confirm: t('admin.data.resetConfirm'), danger: true });
+      if (!ok) return;
+      try { await TB.api.admin.resetData(); } catch (err) { ui.showError(err); return; }
+      await TB.api.logout();
+      ui.toast(t('admin.data.resetDone'), 'success');
+      ctx.go('/');
+    });
+  }
+
+  // ---------- restaurants ----------
+  async function restaurants(ctx, el) {
+    const list = await A().restaurants();
+    el.innerHTML = `
+      <div class="section-head">
+        <h2>${esc(t('admin.restaurants.title', { n: list.length }))}</h2>
+        <button class="btn btn-primary btn-sm" id="addR">${ui.icon('plus')}${esc(t('admin.restaurants.add'))}</button>
+      </div>
+      <div class="admin-list">
+        ${list.map((r) => `
+          <div class="card admin-row">
+            <div class="admin-thumb">${ui.img(r.image, r.name)}</div>
+            <div class="admin-row-main">
+              <strong>${esc(r.name)}</strong> ${r.active ? '' : `<span class="badge badge-cancelled">${esc(t('admin.hidden'))}</span>`}
+              ${r.delivery ? `<span class="badge badge-confirmed">${esc(t('admin.menu.deliveryOn'))}</span>` : ''}
+              <div class="muted small">${esc(t('city.' + r.city))} · ${esc(r.cuisine.map((c) => t('cuisine.' + c)).join(', '))} · ${esc(r.open)}–${esc(r.close)}</div>
+              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.cancelFee ? ` · ${esc(t('admin.penalties.feeShort', { v: fmt.money(r.cancelFee) }))}` : ''}</div>
+            </div>
+            <div class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="#/admin/tables/${esc(r.id)}">${ui.icon('table')}${esc(t('admin.tabs.tables'))}</a>
+              <a class="btn btn-ghost btn-sm" href="#/admin/menu/${esc(r.id)}">${ui.icon('plate')}${esc(t('admin.tabs.menu'))}</a>
+              <button class="btn btn-ghost btn-sm" data-edit="${esc(r.id)}">${ui.icon('edit')}${esc(t('common.edit'))}</button>
+              <button class="btn btn-danger-ghost btn-sm" data-del="${esc(r.id)}" aria-label="${esc(t('common.delete'))}">${ui.icon('trash')}</button>
+            </div>
+          </div>`).join('') || ui.empty('🍽', t('admin.restaurants.empty'))}
+      </div>`;
+    const redraw = () => restaurants(ctx, el);
+    document.getElementById('addR').addEventListener('click', () => restaurantForm(null, redraw));
+    el.querySelector('.admin-list').addEventListener('click', async (e) => {
+      const ed = e.target.closest('[data-edit]');
+      if (ed) return restaurantForm(await A().getRestaurant(ed.dataset.edit), redraw);
+      const del = e.target.closest('[data-del]');
+      if (del) {
+        const ok = await ui.confirmDialog({ title: t('admin.restaurants.deleteTitle'), text: t('admin.restaurants.deleteText'), confirm: t('common.delete'), danger: true });
+        if (!ok) return;
+        try { await A().deleteRestaurant(del.dataset.del); ui.toast(t('common.deleted'), 'success'); redraw(); }
+        catch (err) { ui.showError(err); }
+      }
+    });
+  }
+
+  function restaurantForm(r, done) {
+    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, cancelFee: 0 };
+    const opt = (list, cur, prefix) => list.map((x) => `<option value="${x}"${String(x) === String(cur) ? ' selected' : ''}>${esc(prefix ? t(prefix + x) : x)}</option>`).join('');
+    const modal = ui.openModal({
+      title: r ? t('admin.restaurants.edit') : t('admin.restaurants.add'),
+      size: 'modal-lg',
+      body: `<form id="rForm" class="form-grid" novalidate>
+        <div class="field span2"><label class="label" for="fName">${esc(t('admin.f.name'))}</label><input class="input" id="fName" name="name" value="${esc(v.name)}" required></div>
+        <div class="field"><label class="label" for="fCity">${esc(t('home.city'))}</label><select class="input" id="fCity" name="city">${opt(TB.api.CITIES, v.city, 'city.')}</select></div>
+        <div class="field"><label class="label" for="fAddr">${esc(t('venue.address'))}</label><input class="input" id="fAddr" name="address" value="${esc(v.address)}" required></div>
+        <div class="field span2" data-field="cuisine"><span class="label">${esc(t('home.cuisine'))}</span>
+          <div class="check-pills">${TB.api.CUISINES.map((c) => `<label class="check-pill"><input type="checkbox" value="${c}" ${v.cuisine.includes(c) ? 'checked' : ''}><span>${esc(t('cuisine.' + c))}</span></label>`).join('')}</div></div>
+        <div class="field span2"><label class="label" for="fDesc">${esc(t('admin.f.description'))}</label><textarea class="input" id="fDesc" name="description" rows="3">${esc(v.description)}</textarea></div>
+        <div class="field span2" data-field="image"><label class="label" for="fImg">${esc(t('admin.f.image'))}</label>
+          <div class="image-input">
+            <div class="admin-thumb" id="imgPrev">${ui.img(v.image, v.name || '?')}</div>
+            <div class="image-input-fields">
+              <input class="input" id="fImg" name="image" value="${esc(v.image && v.image.startsWith('data:') ? '' : v.image)}" placeholder="https://…">
+              <label class="btn btn-ghost btn-sm file-btn">${esc(t('admin.f.upload'))}<input type="file" accept="image/*" id="fFile" hidden></label>
+              <small class="hint">${esc(t('admin.f.imageHint'))}</small>
+            </div>
+          </div></div>
+        <div class="field"><label class="label" for="fPhone">${esc(t('venue.phone'))}</label><input class="input" id="fPhone" name="phone" type="tel" value="${esc(v.phone ? U.formatPhone(v.phone) : '')}" placeholder="+374 XX XXX XXX"></div>
+        <div class="field"><label class="label" for="fAvg">${esc(t('admin.f.avgCheck'))}</label><input class="input" id="fAvg" name="avgCheck" type="number" min="0" step="500" value="${esc(v.avgCheck)}"></div>
+        <div class="field span2" data-field="cancelFee"><label class="label" for="fFee">${esc(t('admin.f.cancelFee'))}</label><input class="input" id="fFee" name="cancelFee" type="number" min="0" step="500" value="${esc(v.cancelFee || 0)}">
+          <small class="hint">${esc(t('admin.f.cancelFeeHint', { h: TB.api.LATE_CANCEL_HOURS }))}</small></div>
+        <div class="field"><label class="label" for="fOpen">${esc(t('admin.f.open'))}</label><input class="input" id="fOpen" name="open" type="time" value="${esc(v.open)}"></div>
+        <div class="field"><label class="label" for="fClose">${esc(t('admin.f.close'))}</label><input class="input" id="fClose" name="close" type="time" value="${esc(v.close)}"></div>
+        <div class="field"><label class="label" for="fSlot">${esc(t('admin.f.slot'))}</label><select class="input" id="fSlot" name="slotMinutes">${[15, 30, 60].map((m) => `<option value="${m}"${m === v.slotMinutes ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
+        <div class="field"><label class="label" for="fDur">${esc(t('admin.f.duration'))}</label><select class="input" id="fDur" name="durationMin">${[60, 90, 120, 150, 180, 240].map((m) => `<option value="${m}"${m === v.durationMin ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
+        <label class="switch span2"><input type="checkbox" name="active" ${v.active ? 'checked' : ''}><span>${esc(t('admin.f.active'))}</span></label>
+        <label class="switch span2"><input type="checkbox" name="delivery" ${v.delivery ? 'checked' : ''}><span>${esc(t('admin.f.delivery'))}</span></label>
+        <div class="modal-actions span2">
+          <button type="button" class="btn btn-ghost" data-close>${esc(t('common.cancel'))}</button>
+          <button type="submit" class="btn btn-primary">${esc(t('common.save'))}</button>
+        </div>
+      </form>`,
+    });
+    const form = modal.querySelector('form');
+    form.querySelector('[data-close]').addEventListener('click', ui.closeModal);
+    let uploaded = v.image && v.image.startsWith('data:') ? v.image : '';
+    const prev = modal.querySelector('#imgPrev');
+    form.image.addEventListener('input', () => { uploaded = ''; prev.innerHTML = ui.img(form.image.value.trim(), form.name.value || '?'); });
+    modal.querySelector('#fFile').addEventListener('change', async (e) => {
+      try {
+        uploaded = await U.imageFileToDataUrl(e.target.files[0]);
+        form.image.value = '';
+        prev.innerHTML = ui.img(uploaded, form.name.value || '?');
+      } catch { ui.toast(t('validation.image_invalid'), 'error'); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = U.formData(form);
+      d.cuisine = U.$$('.check-pills input:checked', form).map((x) => x.value);
+      d.image = uploaded || d.image.trim();
+      if (r) d.id = r.id;
+      try {
+        await ui.busy(form.querySelector('[type=submit]'), () => A().saveRestaurant(d));
+        ui.closeModal();
+        ui.toast(t('common.saved'), 'success');
+        done();
+      } catch (err) { ui.showError(err, form); }
+    });
+  }
+
+  // ---------- tables ----------
+  async function tables(ctx, el) {
+    const rs = await A().restaurants();
+    if (!rs.length) { el.innerHTML = ui.empty('🍽', t('admin.restaurants.empty')); return; }
+    const rid = rs.some((r) => r.id === ctx.params[1]) ? ctx.params[1] : rs[0].id;
+    const list = await A().tables(rid);
+    el.innerHTML = `
+      <div class="section-head wrap">
+        <label class="inline-select"><span class="sr-only">${esc(t('admin.f.restaurant'))}</span>
+          <select class="input" id="rSel">${rs.map((r) => `<option value="${esc(r.id)}"${r.id === rid ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
+        </label>
+        <button class="btn btn-primary btn-sm" id="addT">${ui.icon('plus')}${esc(t('admin.tables.add'))}</button>
+      </div>
+      ${list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('admin.tables.label'))}</th><th>${esc(t('admin.tables.seats'))}</th><th>${esc(t('admin.tables.zone'))}</th><th>${esc(t('admin.tables.state'))}</th><th>${esc(t('admin.tables.future'))}</th><th></th></tr></thead>
+        <tbody>${list.map((x) => `<tr>
+          <td><strong>${esc(x.label)}</strong></td>
+          <td>${esc(x.seats)}</td>
+          <td>${esc(t('zone.' + x.zone))}</td>
+          <td>${x.active ? `<span class="badge badge-confirmed">${esc(t('admin.tables.active'))}</span>` : `<span class="badge badge-cancelled">${esc(t('admin.tables.inactive'))}</span>`}</td>
+          <td>${esc(x.futureBookings)}</td>
+          <td class="row-actions">
+            <button class="btn btn-ghost btn-sm" data-edit="${esc(x.id)}">${ui.icon('edit')}<span class="sr-only">${esc(t('common.edit'))}</span></button>
+            <button class="btn btn-danger-ghost btn-sm" data-del="${esc(x.id)}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>
+          </td></tr>`).join('')}</tbody></table></div>` : ui.empty('🪑', t('admin.tables.empty'))}`;
+    const redraw = () => tables(ctx, el);
+    document.getElementById('rSel').addEventListener('change', (e) => ctx.go('/admin/tables/' + e.target.value));
+    document.getElementById('addT').addEventListener('click', () => tableForm(null, rid, redraw));
+    el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => tableForm(list.find((x) => x.id === b.dataset.edit), rid, redraw)));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const ok = await ui.confirmDialog({ title: t('admin.tables.deleteTitle'), text: t('admin.tables.deleteText'), confirm: t('common.delete'), danger: true });
+      if (!ok) return;
+      try { await A().deleteTable(b.dataset.del); ui.toast(t('common.deleted'), 'success'); redraw(); }
+      catch (err) { ui.showError(err); }
+    }));
+  }
+
+  function tableForm(tb, restaurantId, done) {
+    const v = tb || { label: '', seats: 4, zone: 'hall', active: true };
+    const modal = ui.openModal({
+      title: tb ? t('admin.tables.edit') : t('admin.tables.add'),
+      size: 'modal-sm',
+      body: `<form novalidate>
+        <div class="field"><label class="label" for="tLabel">${esc(t('admin.tables.label'))}</label><input class="input" id="tLabel" name="label" value="${esc(v.label)}" maxlength="20" required></div>
+        <div class="field"><label class="label" for="tSeats">${esc(t('admin.tables.seats'))}</label><input class="input" id="tSeats" name="seats" type="number" min="1" max="30" value="${esc(v.seats)}"></div>
+        <div class="field"><label class="label" for="tZone">${esc(t('admin.tables.zone'))}</label><select class="input" id="tZone" name="zone">${TB.api.ZONES.map((z) => `<option value="${z}"${z === v.zone ? ' selected' : ''}>${esc(t('zone.' + z))}</option>`).join('')}</select></div>
+        <label class="switch"><input type="checkbox" name="active" ${v.active ? 'checked' : ''}><span>${esc(t('admin.tables.activeLabel'))}</span></label>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">${esc(t('common.save'))}</button></div>
+      </form>`,
+    });
+    const form = modal.querySelector('form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = { ...U.formData(form), restaurantId };
+      if (tb) d.id = tb.id;
+      try {
+        await ui.busy(form.querySelector('[type=submit]'), () => A().saveTable(d));
+        ui.closeModal();
+        ui.toast(t('common.saved'), 'success');
+        done();
+      } catch (err) { ui.showError(err, form); }
+    });
+  }
+
+  // ---------- bookings ----------
+  function bookingsTable(list, actions = true) {
+    return `<div class="table-wrap"><table class="data">
+      <thead><tr>
+        <th>${esc(t('booking.code'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.date'))}</th>
+        <th>${esc(t('booking.guests'))}</th><th>${esc(t('booking.table'))}</th><th>${esc(t('booking.contact'))}</th><th>${esc(t('admin.bookings.status'))}</th>
+        ${actions ? '<th></th>' : ''}
+      </tr></thead>
+      <tbody>${list.map((b) => `<tr>
+        <td><span class="code">${esc(b.code)}</span></td>
+        <td>${esc(b.restaurant ? b.restaurant.name : '—')}</td>
+        <td class="nowrap">${esc(fmt.date(b.date, { day: 'numeric', month: 'short' }))}, ${esc(b.time)}</td>
+        <td>${esc(b.guests)}</td>
+        <td>${esc(b.table ? b.table.label : '—')}</td>
+        <td>${esc(b.name)}<br><a class="muted small" href="tel:${esc(b.phone)}">${esc(U.formatPhone(b.phone))}</a>${b.note ? `<div class="note small" title="${esc(b.note)}">“${esc(b.note)}”</div>` : ''}</td>
+        <td>${ui.statusBadge(b.status)}</td>
+        ${actions ? `<td><select class="input input-sm" data-status="${esc(b.id)}" aria-label="${esc(t('admin.bookings.status'))}">
+          ${TB.api.STATUSES.map((s) => `<option value="${s}"${s === b.status ? ' selected' : ''}>${esc(t('status.' + s))}</option>`).join('')}
+        </select></td>` : ''}
+      </tr>`).join('')}</tbody></table></div>`;
+  }
+
+  const bookingFilters = { restaurantId: '', date: '', status: '', q: '' };
+  async function bookings(ctx, el) {
+    const rs = await A().restaurants();
+    el.innerHTML = `
+      <form class="filters" id="bFilters">
+        <select class="input" name="restaurantId"><option value="">${esc(t('admin.bookings.allRestaurants'))}</option>${rs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
+        <input class="input" type="date" name="date" aria-label="${esc(t('booking.date'))}">
+        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.STATUSES.map((s) => `<option value="${s}">${esc(t('status.' + s))}</option>`).join('')}</select>
+        <input class="input" type="search" name="q" placeholder="${esc(t('admin.bookings.search'))}">
+        <button type="button" class="btn btn-ghost btn-sm" id="todayBtn">${esc(t('booking.today'))}</button>
+      </form>
+      <p class="muted small" id="bCount"></p>
+      <div id="bList"></div>`;
+    const form = document.getElementById('bFilters');
+    Object.entries(bookingFilters).forEach(([k, v]) => { form[k].value = v; });
+    async function refresh() {
+      Object.assign(bookingFilters, U.formData(form));
+      const list = await A().bookings(bookingFilters);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('bCount').textContent = t('admin.bookings.count', { n: list.length });
+      document.getElementById('bList').innerHTML = list.length ? bookingsTable(list) : ui.empty('📅', t('admin.noBookings'));
+    }
+    form.addEventListener('input', U.debounce(refresh, 200));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('todayBtn').addEventListener('click', () => { form.date.value = U.today(); refresh(); });
+    document.getElementById('bList').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-status]');
+      if (!sel) return;
+      try {
+        await A().setBookingStatus(sel.dataset.status, sel.value);
+        ui.toast(t('common.saved'), 'success');
+      } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  // ---------- users ----------
+  const userFilters = { q: '' };
+  async function users(ctx, el) {
+    const meId = ctx.user.id;
+    el.innerHTML = `
+      <form class="filters" id="uFilters" role="search">
+        <input class="input" type="search" name="q" placeholder="${esc(t('admin.users.search'))}" aria-label="${esc(t('admin.users.search'))}" autocomplete="off">
+      </form>
+      <p class="muted small" id="uCount"></p>
+      <div id="uList"></div>`;
+    const form = document.getElementById('uFilters');
+    form.q.value = userFilters.q;
+    let list = [];
+    async function refresh() {
+      userFilters.q = form.q.value;
+      list = await A().users(userFilters);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('uCount').textContent = t('admin.users.count', { n: list.length });
+      document.getElementById('uList').innerHTML = list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('auth.name'))}</th><th>${esc(t('auth.email'))}</th><th>${esc(t('auth.phone'))}</th><th>${esc(t('admin.users.bookings'))}</th><th>${esc(t('admin.users.role'))}</th><th></th></tr></thead>
+        <tbody>${list.map((u) => `<tr>
+          <td><strong>${esc(u.name)}</strong>${u.id === meId ? ` <span class="muted small">(${esc(t('admin.users.you'))})</span>` : ''}${u.blocked ? ` <span class="badge badge-cancelled">${esc(t('admin.users.blocked'))}</span>` : ''}<div class="muted small">${esc(fmt.dateTime(u.createdAt))}</div></td>
+          <td>${esc(u.email)}</td>
+          <td class="nowrap">${esc(U.formatPhone(u.phone))}</td>
+          <td>${esc(u.bookings)}</td>
+          <td>${esc(t(u.role === 'admin' ? 'admin.users.admin' : 'admin.users.user'))}</td>
+          <td class="row-actions">${u.id === meId ? '' : `<button class="btn btn-ghost btn-sm" data-block="${esc(u.id)}" data-v="${u.blocked ? '0' : '1'}">${esc(t(u.blocked ? 'admin.users.unblock' : 'admin.users.block'))}</button>
+            <button class="btn btn-danger-ghost btn-sm" data-del="${esc(u.id)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>`}</td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('🔍', t('admin.users.notFound'));
+    }
+    form.addEventListener('input', U.debounce(refresh, 200));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('uList').addEventListener('click', async (e) => {
+      const block = e.target.closest('[data-block]');
+      if (block) {
+        try { await A().setUserBlocked(block.dataset.block, block.dataset.v === '1'); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
+        return refresh();
+      }
+      const del = e.target.closest('[data-del]');
+      if (!del) return;
+      const u = list.find((x) => x.id === del.dataset.del);
+      const ok = await ui.confirmDialog({ title: t('admin.users.deleteTitle'), text: t('admin.users.deleteText', { name: u.name, email: u.email, n: u.bookings }), confirm: t('common.delete'), danger: true });
+      if (!ok) return;
+      try { await A().deleteUser(u.id); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  // ---------- delivery: menu ----------
+  async function menu(ctx, el) {
+    const rs = await A().restaurants();
+    if (!rs.length) { el.innerHTML = ui.empty('🍽', t('admin.restaurants.empty')); return; }
+    const rid = rs.some((r) => r.id === ctx.params[1]) ? ctx.params[1] : rs[0].id;
+    const r = rs.find((x) => x.id === rid);
+    const list = await A().menu(rid);
+    el.innerHTML = `
+      <div class="section-head wrap">
+        <label class="inline-select"><span class="sr-only">${esc(t('admin.f.restaurant'))}</span>
+          <select class="input" id="rSel">${rs.map((x) => `<option value="${esc(x.id)}"${x.id === rid ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        </label>
+        <button class="btn btn-primary btn-sm" id="addM">${ui.icon('plus')}${esc(t('admin.menu.add'))}</button>
+      </div>
+      ${r.delivery ? '' : `<div class="notice">${esc(t('admin.menu.deliveryOff'))}</div>`}
+      ${list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('admin.f.name'))}</th><th>${esc(t('admin.menu.category'))}</th><th>${esc(t('admin.menu.price'))}</th><th>${esc(t('admin.tables.state'))}</th><th></th></tr></thead>
+        <tbody>${list.map((m) => `<tr>
+          <td><strong>${esc(m.name)}</strong>${m.description ? `<div class="muted small">${esc(m.description)}</div>` : ''}</td>
+          <td>${esc(m.category || '—')}</td>
+          <td class="nowrap">${esc(fmt.money(m.price))}</td>
+          <td>${m.available ? `<span class="badge badge-confirmed">${esc(t('admin.menu.available'))}</span>` : `<span class="badge badge-cancelled">${esc(t('admin.menu.unavailable'))}</span>`}</td>
+          <td class="row-actions">
+            <button class="btn btn-ghost btn-sm" data-edit="${esc(m.id)}">${ui.icon('edit')}<span class="sr-only">${esc(t('common.edit'))}</span></button>
+            <button class="btn btn-danger-ghost btn-sm" data-del="${esc(m.id)}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button>
+          </td></tr>`).join('')}</tbody></table></div>` : ui.empty('🥗', t('admin.menu.empty'))}`;
+    const redraw = () => menu(ctx, el);
+    document.getElementById('rSel').addEventListener('change', (e) => ctx.go('/admin/menu/' + e.target.value));
+    document.getElementById('addM').addEventListener('click', () => menuForm(null, rid, list, redraw));
+    el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => menuForm(list.find((x) => x.id === b.dataset.edit), rid, list, redraw)));
+    el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      const ok = await ui.confirmDialog({ title: t('admin.menu.deleteTitle'), text: t('admin.menu.deleteText'), confirm: t('common.delete'), danger: true });
+      if (!ok) return;
+      try { await A().deleteMenuItem(b.dataset.del); ui.toast(t('common.deleted'), 'success'); redraw(); }
+      catch (err) { ui.showError(err); }
+    }));
+  }
+
+  function menuForm(m, restaurantId, list, done) {
+    const v = m || { name: '', category: '', description: '', price: '', available: true };
+    const cats = [...new Set(list.map((x) => x.category).filter(Boolean))];
+    const modal = ui.openModal({
+      title: m ? t('admin.menu.edit') : t('admin.menu.add'),
+      size: 'modal-sm',
+      body: `<form novalidate>
+        <div class="field"><label class="label" for="mName">${esc(t('admin.f.name'))}</label><input class="input" id="mName" name="name" value="${esc(v.name)}" maxlength="80" required></div>
+        <div class="field"><label class="label" for="mCat">${esc(t('admin.menu.category'))} <span class="muted">${esc(t('common.optional'))}</span></label>
+          <input class="input" id="mCat" name="category" value="${esc(v.category)}" maxlength="40" list="mCats" placeholder="${esc(t('admin.menu.categoryPlaceholder'))}">
+          <datalist id="mCats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
+        <div class="field"><label class="label" for="mDesc">${esc(t('admin.f.description'))} <span class="muted">${esc(t('common.optional'))}</span></label><textarea class="input" id="mDesc" name="description" rows="2" maxlength="300">${esc(v.description)}</textarea></div>
+        <div class="field"><label class="label" for="mPrice">${esc(t('admin.menu.price'))}</label><input class="input" id="mPrice" name="price" type="number" min="1" step="100" value="${esc(v.price)}" required></div>
+        <label class="switch"><input type="checkbox" name="available" ${v.available ? 'checked' : ''}><span>${esc(t('admin.menu.availableLabel'))}</span></label>
+        <div class="modal-actions"><button type="submit" class="btn btn-primary">${esc(t('common.save'))}</button></div>
+      </form>`,
+    });
+    const form = modal.querySelector('form');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const d = { ...U.formData(form), restaurantId };
+      if (m) d.id = m.id;
+      try {
+        await ui.busy(form.querySelector('[type=submit]'), () => A().saveMenuItem(d));
+        ui.closeModal();
+        ui.toast(t('common.saved'), 'success');
+        done();
+      } catch (err) { ui.showError(err, form); }
+    });
+  }
+
+  // ---------- delivery: orders ----------
+  const orderFilters = { restaurantId: '', status: '', q: '' };
+  async function orders(ctx, el) {
+    const rs = await A().restaurants();
+    el.innerHTML = `
+      <form class="filters" id="oFilters">
+        <select class="input" name="restaurantId"><option value="">${esc(t('admin.bookings.allRestaurants'))}</option>${rs.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
+        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.ORDER_STATUSES.map((s) => `<option value="${s}">${esc(t('orderStatus.' + s))}</option>`).join('')}</select>
+        <input class="input" type="search" name="q" placeholder="${esc(t('admin.orders.search'))}">
+      </form>
+      <p class="muted small" id="oCount"></p>
+      <div id="oList"></div>`;
+    const form = document.getElementById('oFilters');
+    Object.entries(orderFilters).forEach(([k, v]) => { form[k].value = v; });
+    async function refresh() {
+      Object.assign(orderFilters, U.formData(form));
+      const list = await A().orders(orderFilters);
+      if (!ctx.isCurrent()) return;
+      document.getElementById('oCount').textContent = t('admin.orders.count', { n: list.length });
+      document.getElementById('oList').innerHTML = list.length ? `<div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('delivery.code'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('delivery.placedAt'))}</th>
+          <th>${esc(t('admin.orders.items'))}</th><th>${esc(t('delivery.total'))}</th><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('admin.bookings.status'))}</th></tr></thead>
+        <tbody>${list.map((o) => `<tr>
+          <td><a class="code" href="#/order/${esc(o.id)}">${esc(o.code)}</a></td>
+          <td>${esc(o.restaurant.name)}</td>
+          <td class="nowrap">${esc(fmt.dateTime(o.createdAt))}</td>
+          <td class="small">${o.items.map((x) => `${esc(x.qty)} × ${esc(x.name)}`).join('<br>')}</td>
+          <td class="nowrap"><strong>${esc(fmt.money(o.total))}</strong><div class="muted small">${esc(t('delivery.pay.' + o.payment))}</div></td>
+          <td>${esc(o.name)}<br><a class="muted small" href="tel:${esc(o.phone)}">${esc(U.formatPhone(o.phone))}</a><div class="small">${esc(o.address)}</div>${o.note ? `<div class="note small" title="${esc(o.note)}">“${esc(o.note)}”</div>` : ''}</td>
+          <td><select class="input input-sm" data-status="${esc(o.id)}" aria-label="${esc(t('admin.bookings.status'))}">
+            ${TB.api.ORDER_STATUSES.map((s) => `<option value="${s}"${s === o.status ? ' selected' : ''}>${esc(t('orderStatus.' + s))}</option>`).join('')}
+          </select></td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('🛵', t('admin.orders.empty'));
+    }
+    form.addEventListener('input', U.debounce(refresh, 200));
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('oList').addEventListener('change', async (e) => {
+      const sel = e.target.closest('[data-status]');
+      if (!sel) return;
+      try {
+        await A().setOrderStatus(sel.dataset.status, sel.value);
+        ui.toast(t('common.saved'), 'success');
+      } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  // ---------- penalties ----------
+  const penaltyFilters = { status: 'unpaid' };
+  async function penalties(ctx, el) {
+    el.innerHTML = `
+      <form class="filters" id="pFilters">
+        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.PENALTY_STATUSES.map((s) => `<option value="${s}">${esc(t('penaltyStatus.' + s))}</option>`).join('')}</select>
+      </form>
+      <p class="muted small">${esc(t('admin.penalties.hint', { h: TB.api.LATE_CANCEL_HOURS }))}</p>
+      <div id="pList"></div>`;
+    const form = document.getElementById('pFilters');
+    form.status.value = penaltyFilters.status;
+    async function refresh() {
+      penaltyFilters.status = form.status.value;
+      const list = await A().penalties(penaltyFilters);
+      if (!ctx.isCurrent()) return;
+      const total = list.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0);
+      document.getElementById('pList').innerHTML = list.length ? `
+        ${total ? `<p><strong>${esc(t('admin.penalties.unpaidTotal', { v: fmt.money(total) }))}</strong></p>` : ''}
+        <div class="table-wrap"><table class="data">
+        <thead><tr><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.code'))}</th><th>${esc(t('admin.penalties.date'))}</th>
+          <th>${esc(t('admin.penalties.amount'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
+        <tbody>${list.map((p) => `<tr>
+          <td>${p.user ? `${esc(p.user.name)}<div class="muted small">${esc(p.user.email)}</div>` : '—'}</td>
+          <td>${esc(p.restaurantName)}</td>
+          <td><span class="code">${esc(p.bookingCode)}</span></td>
+          <td class="nowrap">${esc(fmt.dateTime(p.createdAt))}</td>
+          <td class="nowrap"><strong>${esc(fmt.money(p.amount))}</strong></td>
+          <td>${penaltyBadge(p.status)}</td>
+          <td class="row-actions">${p.status === 'unpaid'
+            ? `<button class="btn btn-primary btn-sm" data-set="${esc(p.id)}" data-v="paid">${esc(t('admin.penalties.markPaid'))}</button>
+               <button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="waived">${esc(t('admin.penalties.waive'))}</button>`
+            : `<button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="unpaid">${esc(t('admin.penalties.reopen'))}</button>`}</td>
+        </tr>`).join('')}</tbody></table></div>` : ui.empty('✅', t('admin.penalties.empty'));
+    }
+    form.addEventListener('change', refresh);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    document.getElementById('pList').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-set]');
+      if (!b) return;
+      try { await A().setPenaltyStatus(b.dataset.set, b.dataset.v); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    await refresh();
+  }
+
+  function penaltyBadge(status) {
+    const cls = { unpaid: 'badge-cancelled', paid: 'badge-confirmed', waived: 'badge-completed' }[status];
+    return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
+  }
+
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, users };
+})(window.TB);
+
+</script>
+  <script>/* js/views/delivery.js */
+'use strict';
+// Delivery: menu + cart on the restaurant page, checkout, order status page.
+(function (TB) {
+  const { esc, t, fmt, ui } = TB;
+  const U = TB.util;
+  TB.views = TB.views || {};
+
+  const STEPS = ['new', 'preparing', 'on_the_way', 'delivered'];
+
+  function stepper(id, qty) {
+    return qty
+      ? `<span class="qty" data-id="${esc(id)}">
+          <button type="button" class="icon-btn" data-qty="-1" aria-label="${esc(t('delivery.less'))}">−</button>
+          <output>${esc(qty)}</output>
+          <button type="button" class="icon-btn" data-qty="1" aria-label="${esc(t('delivery.more'))}">+</button>
+        </span>`
+      : `<button type="button" class="btn btn-ghost btn-sm" data-add="${esc(id)}">${ui.icon('plus')}${esc(t('delivery.add'))}</button>`;
+  }
+
+  // Adds/changes a dish; if the cart holds another restaurant's dishes, offers to start a new cart
+  async function changeQty(restaurantId, menuId, qty) {
+    if (TB.cart.setQty(restaurantId, menuId, qty)) return true;
+    const ok = await ui.confirmDialog({ title: t('delivery.otherCartTitle'), text: t('delivery.otherCartText'), confirm: t('delivery.otherCartConfirm') });
+    if (!ok) return false;
+    TB.cart.clear();
+    return TB.cart.setQty(restaurantId, menuId, qty);
+  }
+
+  // ---------- restaurant page: menu + cart bar ----------
+  async function menuSection(ctx, r, mount) {
+    if (!r.deliveryOpen) return;
+    const items = await TB.api.menu(r.id);
+    if (!ctx.isCurrent()) return;
+    // Delivers but the menu isn't filled in yet: say so and offer to order by phone
+    if (!items.length) {
+      mount.innerHTML = `
+        <section class="card menu-section" id="menu" aria-labelledby="menuTitle">
+          <div class="menu-head">
+            <h2 id="menuTitle">${esc(t('delivery.menuTitle'))}</h2>
+            <span class="badge badge-confirmed">${esc(t('delivery.free'))}</span>
+          </div>
+          <p class="muted">${esc(t('delivery.menuSoon'))}</p>
+          ${r.phone ? `<a class="btn btn-delivery" href="tel:${esc(r.phone)}">${ui.icon('phone')}${esc(t('delivery.orderByPhone', { phone: U.formatPhone(r.phone) }))}</a>` : ''}
+        </section>`;
+      return;
+    }
+
+    function draw() {
+      const cart = TB.cart.get();
+      const mine = cart.restaurantId === r.id ? cart.items : {};
+      const cats = [...new Set(items.map((m) => m.category || ''))];
+      mount.innerHTML = `
+        <section class="card menu-section" id="menu" aria-labelledby="menuTitle">
+          <div class="menu-head">
+            <h2 id="menuTitle">${esc(t('delivery.menuTitle'))}</h2>
+            <span class="badge badge-confirmed">${esc(t('delivery.free'))}</span>
+          </div>
+          <p class="muted small">${esc(t('delivery.menuHint'))}</p>
+          ${cats.map((c) => `
+            ${c ? `<h3 class="menu-cat">${esc(c)}</h3>` : ''}
+            <ul class="menu-list">${items.filter((m) => (m.category || '') === c).map((m) => `
+              <li class="menu-item">
+                <div class="menu-item-main"><strong>${esc(m.name)}</strong>${m.description ? `<span class="muted small">${esc(m.description)}</span>` : ''}</div>
+                <span class="menu-price">${esc(fmt.money(m.price))}</span>
+                ${stepper(m.id, mine[m.id] || 0)}
+              </li>`).join('')}
+            </ul>`).join('')}
+        </section>`;
+      drawBar();
+    }
+
+    function drawBar() {
+      let bar = document.getElementById('cartBar');
+      const cart = TB.cart.get();
+      const n = cart.restaurantId === r.id ? Object.values(cart.items).reduce((a, q) => a + q, 0) : 0;
+      if (!n) { if (bar) bar.remove(); return; }
+      const total = items.reduce((sum, m) => sum + (cart.items[m.id] || 0) * m.price, 0);
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'cartBar';
+        bar.className = 'cart-bar';
+        document.body.appendChild(bar);
+      }
+      bar.innerHTML = `<div class="container cart-bar-inner">
+        <span><strong>${esc(t('delivery.itemsN', { n }))}</strong> · ${esc(fmt.money(total))}</span>
+        <a class="btn btn-primary" href="#/checkout">${esc(t('delivery.checkout'))}</a>
+      </div>`;
+    }
+
+    mount.addEventListener('click', async (e) => {
+      const add = e.target.closest('[data-add]');
+      const step = e.target.closest('[data-qty]');
+      if (!add && !step) return;
+      const id = add ? add.dataset.add : step.closest('.qty').dataset.id;
+      const cur = TB.cart.get();
+      const qty = (cur.restaurantId === r.id ? cur.items[id] || 0 : 0) + (add ? 1 : Number(step.dataset.qty));
+      if (qty > TB.api.MAX_QTY) return;
+      await changeQty(r.id, id, qty);
+    });
+    ctx.onCleanup(TB.cart.subscribe(() => { if (ctx.isCurrent()) draw(); }));
+    ctx.onCleanup(() => { const bar = document.getElementById('cartBar'); if (bar) bar.remove(); });
+    draw();
+  }
+
+  // ---------- checkout ----------
+  TB.views.checkout = async (ctx) => {
+    const user = ctx.user;
+    let cart = TB.cart.get();
+    const emptyView = () => {
+      ctx.main.innerHTML = `<div class="container section narrow">${ui.empty('🛒', t('delivery.cartEmpty'), t('delivery.cartEmptyHint'),
+        `<a class="btn btn-primary" href="#/">${esc(t('common.allRestaurants'))}</a>`)}</div>`;
+    };
+    if (!cart.restaurantId) return emptyView();
+    let r;
+    let items;
+    try {
+      r = await TB.api.getRestaurant(cart.restaurantId);
+      items = await TB.api.menu(r.id);
+    } catch (err) {
+      if (err.code === 'not_found') { TB.cart.clear(); return emptyView(); }
+      throw err;
+    }
+    // Dishes removed from the menu meanwhile drop out of the cart
+    Object.keys(cart.items).forEach((id) => { if (!items.some((m) => m.id === id)) TB.cart.setQty(r.id, id, 0); });
+    cart = TB.cart.get();
+    if (!cart.restaurantId) return emptyView();
+
+    ctx.main.innerHTML = `
+      <div class="container section checkout">
+        <a href="#/r/${esc(r.id)}" class="back-link">${ui.icon('arrowLeft')}${esc(r.name)}</a>
+        <h1>${esc(t('delivery.checkoutTitle'))}</h1>
+        <div class="checkout-grid">
+          <section class="card checkout-cart">
+            <h2>${esc(t('delivery.yourOrder'))}</h2>
+            <ul class="menu-list" id="cartList"></ul>
+            <dl class="order-sum" id="cartSum"></dl>
+          </section>
+          <form class="card checkout-form" id="orderForm" novalidate>
+            <h2>${esc(t('delivery.whereTo'))}</h2>
+            <div class="field"><label class="label" for="oName">${esc(t('booking.name'))}</label>
+              <input class="input" id="oName" name="name" value="${esc(user.name)}" autocomplete="name" required></div>
+            <div class="field"><label class="label" for="oPhone">${esc(t('booking.phone'))}</label>
+              <input class="input" id="oPhone" name="phone" type="tel" value="${esc(user.phone ? U.formatPhone(user.phone) : '')}" autocomplete="tel" placeholder="+374 XX XXX XXX" required></div>
+            <div class="field"><label class="label" for="oAddr">${esc(t('delivery.address'))}</label>
+              <textarea class="input" id="oAddr" name="address" rows="2" maxlength="200" autocomplete="street-address" placeholder="${esc(t('delivery.addressPlaceholder'))}" required></textarea></div>
+            <div class="field"><label class="label" for="oNote">${esc(t('booking.note'))} <span class="muted">${esc(t('common.optional'))}</span></label>
+              <textarea class="input" id="oNote" name="note" rows="2" maxlength="300" placeholder="${esc(t('delivery.notePlaceholder'))}"></textarea></div>
+            <div class="field" data-field="payment"><span class="label">${esc(t('delivery.payment'))}</span>
+              <div class="pay-options">${TB.api.PAYMENTS.map((p, i) => `
+                <label class="pay-option"><input type="radio" name="payment" value="${p}" ${i === 0 ? 'checked' : ''}><span>${esc(t('delivery.pay.' + p))}</span></label>`).join('')}
+              </div>
+              <small class="hint">${esc(t('delivery.payHint'))}</small></div>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">${esc(t('delivery.place'))}</button>
+          </form>
+        </div>
+      </div>`;
+
+    function drawCart() {
+      const c = TB.cart.get();
+      if (!c.restaurantId) { emptyView(); return; }
+      const rows = items.filter((m) => c.items[m.id]);
+      const total = rows.reduce((n, m) => n + m.price * c.items[m.id], 0);
+      document.getElementById('cartList').innerHTML = rows.map((m) => `
+        <li class="menu-item">
+          <div class="menu-item-main"><strong>${esc(m.name)}</strong><span class="muted small">${esc(fmt.money(m.price))}</span></div>
+          <span class="menu-price">${esc(fmt.money(m.price * c.items[m.id]))}</span>
+          ${stepper(m.id, c.items[m.id])}
+        </li>`).join('');
+      document.getElementById('cartSum').innerHTML = `
+        <div><dt>${esc(t('delivery.subtotal'))}</dt><dd>${esc(fmt.money(total))}</dd></div>
+        <div><dt>${esc(t('delivery.fee'))}</dt><dd>${esc(t('delivery.freeShort'))}</dd></div>
+        <div class="order-total"><dt>${esc(t('delivery.total'))}</dt><dd>${esc(fmt.money(total))}</dd></div>`;
+    }
+
+    document.getElementById('cartList').addEventListener('click', (e) => {
+      const step = e.target.closest('[data-qty]');
+      if (!step) return;
+      const id = step.closest('.qty').dataset.id;
+      TB.cart.setQty(r.id, id, (TB.cart.get().items[id] || 0) + Number(step.dataset.qty));
+    });
+    ctx.onCleanup(TB.cart.subscribe(() => { if (ctx.isCurrent() && document.getElementById('cartList')) drawCart(); }));
+
+    const form = document.getElementById('orderForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ui.clearErrors(form);
+      const d = U.formData(form);
+      const c = TB.cart.get();
+      try {
+        const o = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.createOrder({
+          restaurantId: r.id, items: Object.entries(c.items).map(([id, qty]) => ({ id, qty })),
+          name: d.name, phone: d.phone, address: d.address, note: d.note, payment: d.payment,
+        }));
+        TB.cart.clear();
+        ctx.go('/order/' + o.id);
+      } catch (err) { ui.showError(err, form); }
+    });
+    drawCart();
+  };
+
+  // ---------- order status ----------
+  TB.views.order = async (ctx) => {
+    const id = ctx.params[0];
+    async function draw() {
+      const o = await TB.api.getOrder(id);
+      if (!ctx.isCurrent()) return;
+      const at = STEPS.indexOf(o.status);
+      const fresh = Date.now() - new Date(o.createdAt).getTime() < 60000;
+      ctx.main.innerHTML = `
+        <div class="container section narrow">
+          <a href="#/me?tab=orders" class="back-link">${ui.icon('arrowLeft')}${esc(t('delivery.myOrders'))}</a>
+          <div class="card confirm-card">
+            <div class="confirm-head status-${o.status === 'cancelled' ? 'cancelled' : 'confirmed'}">
+              ${o.status !== 'cancelled' ? `<div class="confirm-icon">${ui.icons.check}</div>` : ''}
+              <h1>${esc(fresh && o.status === 'new' ? t('delivery.placedTitle') : t('delivery.orderTitle'))}</h1>
+              <div>${orderBadge(o.status)}</div>
+              ${fresh && o.status === 'new' ? `<p class="muted">${esc(t('delivery.placedText'))}</p>` : ''}
+            </div>
+            ${o.status !== 'cancelled' ? `<ol class="order-steps">${STEPS.map((s, i) => `<li class="${i <= at ? 'done' : ''}${i === at ? ' current' : ''}"><span></span>${esc(t('orderStatus.' + s))}</li>`).join('')}</ol>` : ''}
+            <div class="confirm-code"><span class="muted small">${esc(t('delivery.code'))}</span><strong>${esc(o.code)}</strong></div>
+            <ul class="menu-list order-items">${o.items.map((x) => `
+              <li class="menu-item"><div class="menu-item-main"><strong>${esc(x.name)}</strong><span class="muted small">${esc(x.qty)} × ${esc(fmt.money(x.price))}</span></div>
+              <span class="menu-price">${esc(fmt.money(x.qty * x.price))}</span></li>`).join('')}
+            </ul>
+            <dl class="order-sum">
+              <div><dt>${esc(t('delivery.fee'))}</dt><dd>${esc(t('delivery.freeShort'))}</dd></div>
+              <div class="order-total"><dt>${esc(t('delivery.total'))}</dt><dd>${esc(fmt.money(o.total))}</dd></div>
+            </dl>
+            <dl class="confirm-grid">
+              <div><dt>${esc(t('booking.place'))}</dt><dd><a href="#/r/${esc(o.restaurant.id)}">${esc(o.restaurant.name)}</a></dd></div>
+              <div><dt>${esc(t('delivery.placedAt'))}</dt><dd>${esc(fmt.dateTime(o.createdAt))}</dd></div>
+              <div class="span2"><dt>${esc(t('delivery.address'))}</dt><dd>${esc(o.address)}</dd></div>
+              <div><dt>${esc(t('booking.contact'))}</dt><dd>${esc(o.name)}<br><span class="muted">${esc(U.formatPhone(o.phone))}</span></dd></div>
+              <div><dt>${esc(t('delivery.payment'))}</dt><dd>${esc(t('delivery.pay.' + o.payment))}</dd></div>
+              ${o.note ? `<div class="span2"><dt>${esc(t('booking.note'))}</dt><dd>${esc(o.note)}</dd></div>` : ''}
+            </dl>
+            <div class="confirm-actions">
+              ${o.restaurant.phone ? `<a class="btn btn-ghost" href="tel:${esc(o.restaurant.phone)}">${ui.icon('phone')}${esc(t('booking.callVenue'))}</a>` : ''}
+              ${o.canCancel ? `<button class="btn btn-danger-ghost" id="cancelOrder">${esc(t('delivery.cancel'))}</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      const c = document.getElementById('cancelOrder');
+      if (c) c.addEventListener('click', () => cancelOrderFlow(o.id, draw));
+    }
+    // Status changes made by the restaurant (admin) show up live
+    ctx.onData(() => draw().catch(() => {}));
+    await draw();
+  };
+
+  function orderBadge(status) {
+    const cls = { new: 'badge-no_show', preparing: 'badge-no_show', on_the_way: 'badge-confirmed', delivered: 'badge-completed', cancelled: 'badge-cancelled' }[status];
+    return `<span class="badge ${cls}">${esc(t('orderStatus.' + status))}</span>`;
+  }
+
+  async function cancelOrderFlow(id, after) {
+    const ok = await ui.confirmDialog({ title: t('delivery.cancelTitle'), text: t('delivery.cancelText'), confirm: t('delivery.cancel'), danger: true });
+    if (!ok) return;
+    try {
+      await TB.api.cancelOrder(id);
+      ui.toast(t('delivery.cancelled'), 'success');
+      after();
+    } catch (err) { ui.showError(err); }
+  }
+
+  // Compact card for the "My bookings → Orders" tab
+  function orderCard(o) {
+    const n = o.items.reduce((a, x) => a + x.qty, 0);
+    return `<article class="card booking-card">
+      <div class="booking-thumb">${ui.img(o.restaurant.image, o.restaurant.name)}</div>
+      <div class="booking-main">
+        <div class="booking-top">
+          <h3><a href="#/order/${esc(o.id)}">${esc(o.restaurant.name)}</a></h3>
+          ${orderBadge(o.status)}
+        </div>
+        <ul class="booking-facts">
+          <li>${ui.icon('calendar')}${esc(fmt.dateTime(o.createdAt))}</li>
+          <li>${ui.icon('plate')}${esc(t('delivery.itemsN', { n }))}</li>
+          <li>${ui.icon('wallet')}${esc(fmt.money(o.total))}</li>
+          <li>${ui.icon('pin')}${esc(o.address)}</li>
+        </ul>
+        <div class="booking-bottom">
+          <span class="code" title="${esc(t('delivery.code'))}">${esc(o.code)}</span>
+          <span class="booking-actions">
+            <a class="btn btn-ghost btn-sm" href="#/order/${esc(o.id)}">${esc(t('common.details'))}</a>
+            ${o.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel-order="${esc(o.id)}">${esc(t('delivery.cancel'))}</button>` : ''}
+          </span>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  TB.delivery = { menuSection, orderCard, orderBadge, cancelOrderFlow };
+})(window.TB);
+
+</script>
+  <script>/* js/app.js */
+'use strict';
+// Hash router, navigation and app bootstrap.
+(function (TB) {
+  const { esc, t } = TB;
+  const main = document.getElementById('main');
+  let cleanup = [];
+  let renderSeq = 0;
+  let navUser = null; // last signed-in user, so the cart link can refresh the nav on its own
+  let renderedAt = ''; // address of the last render, to ignore duplicate navigation events
+
+  const ROUTES = [
+    [/^\/$/, 'home'],
+    [/^\/r\/([\w-]+)$/, 'restaurant'],
+    [/^\/login$/, 'login'],
+    [/^\/register$/, 'register'],
+    [/^\/me$/, 'account', { auth: true }],
+    [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
+    [/^\/checkout$/, 'checkout', { auth: true }],
+    [/^\/order\/([\w-]+)$/, 'order', { auth: true }],
+    [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
+  ];
+
+  // Served from the site root (server.js / hosting), the admin panel has a clean address: /admin.
+  // Everything else — and the whole app when the file is opened directly — uses #/ routes.
+  const ROOT_MODE = location.protocol.startsWith('http') && /^\/(admin\/?)?$/.test(location.pathname);
+  const onAdminPath = () => ROOT_MODE && /^\/admin\/?$/.test(location.pathname);
+  const ADMIN_HREF = ROOT_MODE ? '/admin' : '#/admin';
+
+  function parseHash() {
+    const raw = location.hash.replace(/^#/, '') || (onAdminPath() ? '/admin' : '/');
+    const [path, qs] = raw.split('?');
+    return { path, query: new URLSearchParams(qs || '') };
+  }
+
+  // Keep the address bar at /admin while in the admin panel, and back at / elsewhere
+  function syncAddress(path) {
+    if (!ROOT_MODE) return;
+    const inAdmin = /^\/admin(\/|$)/.test(path);
+    const want = inAdmin ? (path === '/admin' ? '/admin' : '/admin' + location.hash) : '/' + location.hash;
+    if (location.pathname + location.hash !== want) history.replaceState(history.state, '', want);
+  }
+
+  function go(path) {
+    if (location.hash === '#' + path) render();
+    else location.hash = path;
+  }
+
+  async function renderNav(user) {
+    const nav = document.getElementById('nav');
+    const { path } = parseHash();
+    const link = (href, label, extra = '') => {
+      const route = href.replace(/^#/, '');
+      const active = route === '/' ? path === '/' : path.startsWith(route);
+      return `<a href="${href}" class="nav-link${active ? ' active' : ''}" ${extra}>${esc(label)}</a>`;
+    };
+    nav.innerHTML = [
+      link('#/', t('nav.restaurants')),
+      user ? link('#/me', t('nav.myBookings')) : '',
+      TB.cart.count() ? link('#/checkout', t('nav.cart', { n: TB.cart.count() })) : '',
+      user && user.role === 'admin' ? link(ADMIN_HREF, t('nav.admin'), 'data-admin-link') : '',
+      user
+        ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
+           <button class="btn btn-ghost btn-sm" id="logoutBtn">${esc(t('nav.logout'))}</button>`
+        : `${link('#/login', t('nav.login'))}<a href="#/register" class="btn btn-primary btn-sm">${esc(t('nav.register'))}</a>`,
+    ].join('');
+    const lo = document.getElementById('logoutBtn');
+    if (lo) lo.addEventListener('click', async () => { await TB.api.logout(); TB.ui.toast(t('auth.loggedOut')); go('/'); });
+  }
+
+  async function render() {
+    const seq = ++renderSeq;
+    cleanup.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
+    cleanup = [];
+    document.body.classList.remove('nav-open');
+    document.getElementById('navToggle').setAttribute('aria-expanded', 'false');
+    TB.ui.closeModal();
+
+    const { path, query } = parseHash();
+    syncAddress(path);
+    renderedAt = location.pathname + location.hash;
+    let user = null;
+    try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    navUser = user;
+    renderNav(user);
+
+    const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);
+    if (!match) { main.innerHTML = notFound(); return; }
+    if ((match.opts.auth || match.opts.admin) && !user) { go('/login?next=' + encodeURIComponent(path)); return; }
+    if (match.opts.admin && user.role !== 'admin') { main.innerHTML = notFound(t('errors.forbidden')); return; }
+
+    const ctx = {
+      main, user, query, params: match.m.slice(1), go,
+      onCleanup: (fn) => cleanup.push(fn),
+      // Called whenever data changes (this tab or another tab) — used for live availability
+      onData: (fn) => cleanup.push(TB.db.subscribe(fn)),
+      isCurrent: () => seq === renderSeq,
+    };
+    main.innerHTML = '<div class="page-loading"><span class="spinner"></span></div>';
+    try {
+      await TB.views[match.name](ctx);
+    } catch (e) {
+      if (e instanceof TB.AppError && e.code === 'not_found') main.innerHTML = notFound();
+      else if (e instanceof TB.AppError && e.code === 'unauthorized') go('/login?next=' + encodeURIComponent(path));
+      else main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
+    }
+    if (seq === renderSeq) {
+      document.title = (main.querySelector('h1') ? main.querySelector('h1').textContent + ' · ' : '') + 'Table-Book';
+      if (!query.get('keepScroll')) window.scrollTo(0, 0);
+    }
+  }
+
+  function notFound(text) {
+    return `<div class="container section">${TB.ui.empty('🍽', text || t('errors.not_found'), '', `<a class="btn btn-primary" href="#/">${esc(t('common.toHome'))}</a>`)}</div>`;
+  }
+
+  // Light / dark theme. index.html applies it before first paint; this wires up the toggle.
+  // Without a saved choice the theme follows the system setting.
+  const THEME_KEY = 'tablebook.theme';
+  function initTheme() {
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const saved = () => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } };
+    const apply = (theme) => {
+      root.setAttribute('data-theme', theme);
+      const label = t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark');
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    };
+    apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* storage unavailable */ }
+      apply(next);
+    });
+    media.addEventListener('change', (e) => { if (!saved()) apply(e.matches ? 'dark' : 'light'); });
+    // Theme changed in another tab
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY) apply(e.newValue || (media.matches ? 'dark' : 'light'));
+    });
+  }
+
+  function init() {
+    TB.i18n.init();
+    TB.i18n.apply();
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Language selector appears automatically when more than one locale is loaded
+    const langs = Object.values(TB.i18n.locales);
+    if (langs.length > 1) {
+      const sel = document.getElementById('langSelect');
+      sel.innerHTML = langs.map((l) => `<option value="${l.code}"${l.code === TB.i18n.current ? ' selected' : ''}>${esc(l.meta.name)}</option>`).join('');
+      sel.addEventListener('change', () => { TB.i18n.setLang(sel.value); TB.i18n.apply(); render(); });
+      document.getElementById('langWrap').hidden = false;
+    }
+
+    const toggle = document.getElementById('navToggle');
+    toggle.setAttribute('aria-label', t('nav.menu'));
+    toggle.addEventListener('click', () => {
+      const open = document.body.classList.toggle('nav-open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+
+    initTheme();
+    TB.cart.subscribe(() => renderNav(navUser));
+    // The /admin link opens the panel in place instead of reloading the page
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-admin-link]');
+      if (!a || !ROOT_MODE || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      go('/admin');
+    });
+
+    try { TB.db.get(); } catch (e) {
+      main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
+      return;
+    }
+    // Back/forward between /admin and / changes the path, which fires popstate but not hashchange.
+    // Both events can fire for one step, so render only when the address actually changed.
+    const onAddress = () => { if (location.pathname + location.hash !== renderedAt) render(); };
+    window.addEventListener('hashchange', onAddress);
+    window.addEventListener('popstate', onAddress);
+    // Sign-in / sign-out in another tab
+    window.addEventListener('storage', (e) => { if (e.key === 'tablebook.session') render(); });
+    render();
+  }
+
+  TB.views = TB.views || {};
+  TB.app = { go, render };
+  // Start once the page is parsed and the server's API is known (js/remote.js)
+  document.addEventListener('DOMContentLoaded', () => {
+    (TB.ready || Promise.resolve()).then(init, () => {
+      TB.i18n.init();
+      main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), t('errors.server_unavailable'))}</div>`;
+    });
+  });
+})(window.TB);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+_legacy/
+.claude/
+*.zip
+Thumbs.db
+.DS_Store
+.tools/
+node_modules/
+
+# Live database (users, logins): never commit. Rebuild an empty one with `npm run db`.
+database/*.db
+database/*.db-wal
+database/*.db-shm
+database/*.db-journal

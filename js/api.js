@@ -8,12 +8,17 @@
   const SESSION_DAYS = 14;
   const MAX_DAYS_AHEAD = 60;
   const LEAD_MINUTES = 15; // can't book a slot starting sooner than this
+  const LATE_CANCEL_HOURS = 2; // a customer cancelling closer than this to the booking time pays the venue's penalty
+  const PENALTY_STATUSES = ['unpaid', 'paid', 'waived'];
   const PBKDF2_ITER = 150000;
 
   const CUISINES = ['armenian', 'european', 'italian', 'georgian', 'asian', 'cafe', 'grill', 'fish', 'vegan', 'bakery'];
   const CITIES = ['yerevan', 'gyumri', 'vanadzor', 'dilijan', 'sevan', 'jermuk', 'tsaghkadzor'];
   const ZONES = ['hall', 'window', 'terrace', 'vip'];
   const STATUSES = ['confirmed', 'cancelled', 'completed', 'no_show'];
+  const ORDER_STATUSES = ['new', 'preparing', 'on_the_way', 'delivered', 'cancelled'];
+  const PAYMENTS = ['cash', 'card']; // paid to the courier on delivery
+  const MAX_QTY = 20;
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const fail = (code, extra) => { throw new AppError(code, extra); };
@@ -49,14 +54,37 @@
     const u = (state || db.get()).users.find((x) => x.id === s.userId);
     return u && !u.blocked ? u : null;
   }
-  const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, createdAt: u.createdAt };
+  // The only administrator is the account seeded from js/config.js (js/seed.js). Its record carries the
+  // config hash, so changing the password in config revokes it until the seeder updates it on next load.
+  const adminCfg = () => (TB.config && TB.config.admin) || null;
+  const isAdmin = (u) => !!(u && adminCfg() && u.email === adminCfg().login && u.adminKey === adminCfg().hash);
+  const publicUser = (u) => u && { id: u.id, name: u.name, email: u.email, phone: u.phone, role: isAdmin(u) ? 'admin' : 'user', createdAt: u.createdAt };
   function requireUser(state) { const u = currentUserRaw(state); if (!u) fail('unauthorized'); return u; }
-  function requireAdmin(state) { const u = requireUser(state); if (u.role !== 'admin') fail('forbidden'); return u; }
+  function requireAdmin(state) { const u = requireUser(state); if (!isAdmin(u)) fail('forbidden'); return u; }
   function startSession(userId) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ userId, exp: Date.now() + SESSION_DAYS * 864e5 }));
   }
 
   // ---------- auth ----------
+  // Registration is two steps: register() checks the details and issues a 6-digit code,
+  // confirmRegistration(code) creates the account. Until a mail/SMS service is connected, the code is
+  // returned to the page in test mode (TB.config.testCodes) instead of being sent.
+  const PENDING_KEY = 'tablebook.pendingRegistration';
+  const CODE_MINUTES = 10;
+  const CODE_ATTEMPTS = 5;
+  const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+  function readPending() {
+    try { return JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null'); } catch { return null; }
+  }
+  function writePending(p) {
+    try { if (p) sessionStorage.setItem(PENDING_KEY, JSON.stringify(p)); else sessionStorage.removeItem(PENDING_KEY); } catch { /* ignore */ }
+  }
+  function issueCode(p) {
+    Object.assign(p, { code: newCode(), exp: Date.now() + CODE_MINUTES * 6e4, attempts: 0 });
+    writePending(p);
+    return { email: p.email, testCode: TB.config && TB.config.testCodes ? p.code : null };
+  }
+
   async function register(input) {
     const name = str(input.name, 80);
     const email = str(input.email, 120).toLowerCase();
@@ -66,17 +94,39 @@
     if (!U.isEmail(email)) fail('validation', { field: 'email', msg: 'email_invalid' });
     if (!U.isPhone(phone)) fail('validation', { field: 'phone', msg: 'phone_invalid' });
     if (password.length < 8) fail('validation', { field: 'password', msg: 'password_short' });
+    if (db.get().users.some((u) => u.email === email)) fail('validation', { field: 'email', msg: 'email_taken' });
     const { hash, salt } = await hashPassword(password);
+    return issueCode({ name, email, phone, hash, salt });
+  }
+
+  async function resendCode() {
+    const p = readPending();
+    if (!p) fail('code_expired');
+    return issueCode(p);
+  }
+
+  function cancelRegistration() { writePending(null); }
+
+  async function confirmRegistration(code) {
+    const p = readPending();
+    if (!p || Date.now() > p.exp) fail('code_expired');
+    if (p.attempts >= CODE_ATTEMPTS) fail('code_attempts');
+    if (String(code || '').replace(/\D/g, '') !== p.code) {
+      p.attempts++;
+      writePending(p);
+      fail(p.attempts >= CODE_ATTEMPTS ? 'code_attempts' : 'code_invalid');
+    }
     const user = await db.transact((s) => {
-      if (s.users.some((u) => u.email === email)) fail('validation', { field: 'email', msg: 'email_taken' });
+      if (s.users.some((u) => u.email === p.email)) fail('validation', { field: 'email', msg: 'email_taken' });
       const u = {
-        id: U.randomId('u'), name, email, phone, hash, salt,
-        role: s.users.length === 0 ? 'admin' : 'user', // first account administers the system
+        id: U.randomId('u'), name: p.name, email: p.email, phone: p.phone, hash: p.hash, salt: p.salt,
+        role: 'user',
         createdAt: new Date().toISOString(),
       };
       s.users.push(u);
       return u;
     });
+    writePending(null);
     startSession(user.id);
     return publicUser(user);
   }
@@ -84,7 +134,7 @@
   async function login(input) {
     const email = str(input.email, 120).toLowerCase();
     const password = String(input.password || '');
-    const u = db.get().users.find((x) => x.email === email);
+    const u = db.get().users.find((x) => x.email === email); // the admin account is seeded (js/seed.js)
     // Hash even when the user doesn't exist, so timing doesn't reveal registered emails
     const { hash } = await hashPassword(password, u ? u.salt : 'AAAAAAAAAAAAAAAAAAAAAA==');
     if (!u || !safeEqual(hash, u.hash)) fail('invalid_credentials');
@@ -156,45 +206,43 @@
   }
 
   // ---------- catalogue ----------
+  // Venues created before delivery existed have no setting: they deliver unless the admin turns it off
+  const hasDelivery = (r) => r.delivery !== false;
+
   function restaurantCard(state, r) {
     const tables = state.tables.filter((t) => t.restaurantId === r.id && t.active);
-    return { ...clone(r), tableCount: tables.length, maxSeats: Math.max(0, ...tables.map((t) => t.seats)) };
+    const menuCount = state.menu.filter((m) => m.restaurantId === r.id && m.available).length;
+    const delivery = hasDelivery(r);
+    return {
+      ...clone(r), tableCount: tables.length, maxSeats: Math.max(0, ...tables.map((t) => t.seats)),
+      delivery, menuCount, deliveryOpen: delivery,
+    };
   }
-
-  // Venue texts (name, address, description) in the current interface language, where translated.
-  // Admin views use the stored originals, so editing always works on the real data.
-  const localize = (r) => (TB.seedTranslate ? TB.seedTranslate(r, TB.i18n.current) : r);
 
   async function listRestaurants(f = {}) {
     const s = db.get();
     const q = str(f.q, 80).toLowerCase();
-    const has = (v) => v.toLowerCase().includes(q);
     return s.restaurants
       .filter((r) => r.active)
       .filter((r) => !f.city || r.city === f.city)
       .filter((r) => !f.cuisine || r.cuisine.includes(f.cuisine))
-      .map((r) => ({ orig: r, loc: localize(r) }))
-      // Search matches both the translated and the original (Armenian) texts
-      .filter(({ orig, loc }) => !q || [loc, orig].some((x) => has(x.name) || has(x.address) || has(x.description))
-        || orig.cuisine.some((c) => has(TB.t('cuisine.' + c)))
-        || has(TB.t('city.' + orig.city)))
-      .map(({ loc }) => restaurantCard(s, loc))
-      .sort((a, b) => a.name.localeCompare(b.name, TB.i18n.current));
+      .filter((r) => !q || r.name.toLowerCase().includes(q) || r.address.toLowerCase().includes(q)
+        || r.description.toLowerCase().includes(q)
+        || r.cuisine.some((c) => TB.t('cuisine.' + c).toLowerCase().includes(q))
+        || TB.t('city.' + r.city).toLowerCase().includes(q))
+      .map((r) => restaurantCard(s, r))
+      .sort((a, b) => a.name.localeCompare(b.name, 'hy'));
   }
 
   async function getRestaurant(id) {
     const s = db.get();
     const r = getRestaurantOrFail(s, id);
-    return restaurantCard(s, localize(r));
+    return restaurantCard(s, r);
   }
 
-  // Which cities / cuisines actually have venues (for search filters)
+  // Search filters: every city and cuisine is always listed, even before any venue offers it
   async function filters() {
-    const active = db.get().restaurants.filter((r) => r.active);
-    return {
-      cities: CITIES.filter((c) => active.some((r) => r.city === c)),
-      cuisines: CUISINES.filter((c) => active.some((r) => r.cuisine.includes(c))),
-    };
+    return { cities: CITIES.slice(), cuisines: CUISINES.slice() };
   }
 
   // ---------- availability ----------
@@ -225,11 +273,19 @@
   }
 
   // ---------- bookings ----------
+  // Penalty the customer would owe for cancelling this booking right now (0 = free cancellation)
+  function lateCancelFee(r, b) {
+    const startsAt = new Date(b.date + 'T' + b.time).getTime();
+    const fee = r ? Math.max(0, Math.round(Number(r.cancelFee) || 0)) : 0;
+    return fee && b.status === 'confirmed' && startsAt - Date.now() < LATE_CANCEL_HOURS * 3600000 ? fee : 0;
+  }
+  const unpaidPenalties = (s, userId) => s.penalties.filter((p) => p.userId === userId && p.status === 'unpaid');
+
   function bookingView(s, b) {
-    const found = s.restaurants.find((x) => x.id === b.restaurantId);
-    const r = found && localize(found);
+    const r = s.restaurants.find((x) => x.id === b.restaurantId);
     const t = s.tables.find((x) => x.id === b.tableId);
     const u = s.users.find((x) => x.id === b.userId);
+    const p = s.penalties.find((x) => x.bookingId === b.id);
     const startsAt = new Date(b.date + 'T' + b.time).getTime();
     return {
       ...clone(b),
@@ -238,6 +294,8 @@
       user: u ? { id: u.id, name: u.name, email: u.email } : null,
       upcoming: startsAt + b.durationMin * 60000 > Date.now(),
       canCancel: b.status === 'confirmed' && startsAt > Date.now(),
+      cancelFeeNow: lateCancelFee(r, b),
+      penalty: p ? { amount: p.amount, status: p.status } : null,
     };
   }
 
@@ -257,6 +315,7 @@
 
     return db.transact((s) => {
       const user = requireUser(s);
+      if (unpaidPenalties(s, user.id).length) fail('unpaid_penalty');
       const r = getRestaurantOrFail(s, input.restaurantId);
       if (!slotTimes(r, date).includes(time)) fail('slot_unavailable');
       const t = s.tables.find((x) => x.id === input.tableId && x.restaurantId === r.id);
@@ -292,7 +351,7 @@
     const s = db.get();
     const u = requireUser(s);
     const b = s.bookings.find((x) => x.id === id);
-    if (!b || (b.userId !== u.id && u.role !== 'admin')) fail('not_found');
+    if (!b || (b.userId !== u.id && !isAdmin(u))) fail('not_found');
     return bookingView(s, b);
   }
 
@@ -300,110 +359,90 @@
     return db.transact((s) => {
       const u = requireUser(s);
       const b = s.bookings.find((x) => x.id === id);
-      if (!b || (b.userId !== u.id && u.role !== 'admin')) fail('not_found');
+      if (!b || (b.userId !== u.id && !isAdmin(u))) fail('not_found');
       if (b.status !== 'confirmed') fail('not_cancellable');
-      if (u.role !== 'admin' && new Date(b.date + 'T' + b.time).getTime() <= Date.now()) fail('not_cancellable');
+      if (!isAdmin(u) && new Date(b.date + 'T' + b.time).getTime() <= Date.now()) fail('not_cancellable');
+      const byVenue = isAdmin(u) && b.userId !== u.id;
+      // The customer cancelling late owes the venue's penalty; a cancellation by the venue is always free
+      const r = s.restaurants.find((x) => x.id === b.restaurantId);
+      const fee = byVenue ? 0 : lateCancelFee(r, b);
       b.status = 'cancelled';
       b.cancelledAt = new Date().toISOString();
-      b.cancelledBy = u.role === 'admin' && b.userId !== u.id ? 'admin' : 'user';
+      b.cancelledBy = byVenue ? 'admin' : 'user';
+      if (fee) {
+        s.penalties.push({
+          id: U.randomId('p'), userId: b.userId, bookingId: b.id, restaurantId: b.restaurantId, restaurantName: r.name,
+          bookingCode: b.code, amount: fee, reason: 'late_cancel', status: 'unpaid', createdAt: b.cancelledAt,
+        });
+      }
       return bookingView(s, b);
     });
   }
 
-  // ---------- delivery ----------
-  // Orders live in state.orders (older saved data has none until the first order).
-  const ORDER_STATUSES = ['new', 'preparing', 'on_the_way', 'delivered', 'cancelled'];
-  // online = card on the site (see js/payments.js); cash / card = paid to the courier
-  const PAYMENTS = ['online', 'cash', 'card'];
-  // paymentStatus: pending → paid (→ refunded if the order is cancelled) | failed (can retry);
-  // on_delivery for cash/card. Orders saved before payments existed have none = on_delivery.
-  const payStatus = (o) => o.paymentStatus || 'on_delivery';
-  const needsPayment = (o) => o.payment === 'online' && ['pending', 'failed'].includes(payStatus(o)) && o.status !== 'cancelled';
-  // When a paid order is cancelled, the money goes back (simulated in test mode)
-  function refundIfPaid(o) {
-    if (payStatus(o) === 'paid') { o.paymentStatus = 'refunded'; o.refundedAt = new Date().toISOString(); }
-  }
-  const MAX_QTY = 20;
-  const ordersOf = (s) => s.orders || [];
-
-  // Is the venue taking delivery orders right now? (open, and not too close to closing time)
-  function deliveryOpen(r) {
-    const { open, close } = hours(r);
-    const last = close - TB.menu.TERMS.closeBuffer;
-    const now = U.nowMin();
-    return (now >= open && now <= last) || (now + 1440 >= open && now + 1440 <= last);
+  // ---------- penalties ----------
+  function penaltyView(s, p) {
+    const u = s.users.find((x) => x.id === p.userId);
+    return { ...clone(p), user: u ? { id: u.id, name: u.name, email: u.email, phone: u.phone } : null };
   }
 
-  async function getMenu(restaurantId) {
+  async function myPenalties() {
     const s = db.get();
-    const r = getRestaurantOrFail(s, restaurantId);
-    const items = TB.menu.menuFor(r.id, TB.i18n.current);
-    return { restaurant: restaurantCard(s, localize(r)), items: items || [], delivers: !!items, open: !!items && deliveryOpen(r), terms: { ...TB.menu.TERMS } };
+    const u = requireUser(s);
+    return s.penalties.filter((p) => p.userId === u.id).map((p) => penaltyView(s, p))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  // Totals are always computed here from the menu prices, never taken from the page
-  function priceLines(r, lines) {
-    const menu = TB.menu.menuFor(r.id, 'hy');
-    if (!menu) fail('no_delivery');
-    const out = [];
-    (Array.isArray(lines) ? lines : []).forEach((l) => {
-      const item = menu.find((m) => m.id === l.id);
-      const qty = Number(l.qty);
-      if (!item || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return;
-      out.push({ id: item.id, emoji: item.emoji, name: item.name, price: item.price, qty });
-    });
-    if (!out.length) fail('validation', { field: 'cart', msg: 'cart_empty' });
-    const subtotal = out.reduce((n, l) => n + l.price * l.qty, 0);
-    const T = TB.menu.TERMS;
-    if (subtotal < T.minOrder) fail('validation', { field: 'cart', msg: 'min_order', min: TB.i18n.fmt.money(T.minOrder) });
-    const fee = subtotal >= T.freeFrom ? 0 : T.fee;
-    return { lines: out, subtotal, fee, total: subtotal + fee };
-  }
-
+  // ---------- delivery ----------
   function orderView(s, o) {
-    const found = s.restaurants.find((x) => x.id === o.restaurantId);
-    const r = found && localize(found);
-    const menu = found ? TB.menu.menuFor(found.id, TB.i18n.current) || [] : [];
+    const r = s.restaurants.find((x) => x.id === o.restaurantId);
     return {
       ...clone(o),
-      // Dish names in the current language; the name saved with the order is the fallback
-      lines: o.lines.map((l) => ({ ...l, name: (menu.find((m) => m.id === l.id) || l).name })),
-      restaurant: r ? { id: r.id, name: r.name, address: r.address, city: r.city, image: r.image, phone: r.phone } : null,
-      active: !['delivered', 'cancelled'].includes(o.status),
+      restaurant: r ? { id: r.id, name: r.name, image: r.image, phone: r.phone } : { id: o.restaurantId, name: o.restaurantName, image: '', phone: '' },
       canCancel: o.status === 'new',
-      paymentStatus: payStatus(o),
-      needsPayment: needsPayment(o),
     };
   }
 
+  // Dishes a visitor can order from a restaurant (only if it delivers)
+  async function menu(restaurantId) {
+    const s = db.get();
+    const r = getRestaurantOrFail(s, restaurantId);
+    if (!hasDelivery(r)) return [];
+    return s.menu.filter((m) => m.restaurantId === r.id && m.available).map(clone)
+      .sort((a, b) => (a.category || '').localeCompare(b.category || '', 'hy') || a.name.localeCompare(b.name, 'hy'));
+  }
+
+  // Prices and availability are re-read from the menu inside the lock: the cart only carries ids and quantities
   async function createOrder(input) {
     const name = str(input.name, 80);
     const phone = U.normalizePhone(input.phone);
-    const address = str(input.address, 160);
-    const apartment = str(input.apartment, 40);
+    const address = str(input.address, 200);
     const note = str(input.note, 300);
     const payment = input.payment;
-    if (address.length < 5) fail('validation', { field: 'address', msg: 'address_short' });
     if (name.length < 2) fail('validation', { field: 'name', msg: 'name_short' });
     if (!U.isPhone(phone)) fail('validation', { field: 'phone', msg: 'phone_invalid' });
+    if (address.length < 5) fail('validation', { field: 'address', msg: 'address_short' });
     if (!PAYMENTS.includes(payment)) fail('validation', { field: 'payment', msg: 'required' });
+    const wanted = (Array.isArray(input.items) ? input.items : [])
+      .map((x) => ({ id: String(x.id), qty: Math.floor(Number(x.qty)) }))
+      .filter((x) => x.qty > 0);
+    if (!wanted.length) fail('cart_empty');
+    if (wanted.some((x) => x.qty > MAX_QTY)) fail('qty_invalid');
 
     return db.transact((s) => {
       const user = requireUser(s);
       const r = getRestaurantOrFail(s, input.restaurantId);
-      const priced = priceLines(r, input.lines);
-      if (!deliveryOpen(r)) fail('delivery_closed');
-      s.orders = ordersOf(s);
+      if (!hasDelivery(r)) fail('no_delivery');
+      const items = wanted.map((x) => {
+        const m = s.menu.find((d) => d.id === x.id && d.restaurantId === r.id);
+        if (!m || !m.available) fail('item_unavailable', { name: m ? m.name : '' });
+        return { menuId: m.id, name: m.name, price: m.price, qty: x.qty };
+      });
       let code;
-      do { code = U.bookingCode().replace(/^TB-/, 'DL-'); } while (s.orders.some((o) => o.code === code));
-      const now = new Date().toISOString();
-      const T = TB.menu.TERMS;
+      do { code = 'DL-' + U.bookingCode().slice(3); } while (s.orders.some((o) => o.code === code));
       const o = {
-        id: U.randomId('o'), code, userId: user.id, restaurantId: r.id, ...priced,
-        city: r.city, address, apartment, name, phone, note, payment,
-        etaMin: T.etaMin, etaMax: T.etaMax,
-        status: 'new', createdAt: now, history: [{ status: 'new', at: now }],
-        paymentStatus: payment === 'online' ? 'pending' : 'on_delivery',
+        id: U.randomId('o'), code, userId: user.id, restaurantId: r.id, restaurantName: r.name,
+        items, total: items.reduce((n, x) => n + x.price * x.qty, 0), deliveryFee: 0,
+        name, phone, address, note, payment, status: 'new', createdAt: new Date().toISOString(),
       };
       s.orders.push(o);
       return orderView(s, o);
@@ -413,66 +452,29 @@
   async function myOrders() {
     const s = db.get();
     const u = requireUser(s);
-    return ordersOf(s).filter((o) => o.userId === u.id).map((o) => orderView(s, o))
+    return s.orders.filter((o) => o.userId === u.id).map((o) => orderView(s, o))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   async function getOrder(id) {
     const s = db.get();
     const u = requireUser(s);
-    const o = ordersOf(s).find((x) => x.id === id);
-    if (!o || (o.userId !== u.id && u.role !== 'admin')) fail('not_found');
+    const o = s.orders.find((x) => x.id === id);
+    if (!o || (o.userId !== u.id && !isAdmin(u))) fail('not_found');
     return orderView(s, o);
   }
 
-  function setOrderStatusIn(s, o, status, by) {
-    o.status = status;
-    o.history = o.history || [];
-    o.history.push({ status, at: new Date().toISOString(), by });
-  }
-
+  // A customer can cancel only until the restaurant starts preparing the order
   async function cancelOrder(id) {
     return db.transact((s) => {
       const u = requireUser(s);
-      const o = ordersOf(s).find((x) => x.id === id);
-      if (!o || o.userId !== u.id) fail('not_found');
-      // Once the kitchen has started, only the venue can cancel
+      const o = s.orders.find((x) => x.id === id);
+      if (!o || (o.userId !== u.id && !isAdmin(u))) fail('not_found');
       if (o.status !== 'new') fail('order_not_cancellable');
-      setOrderStatusIn(s, o, 'cancelled', 'user');
-      refundIfPaid(o);
+      o.status = 'cancelled';
+      o.cancelledAt = new Date().toISOString();
       return orderView(s, o);
     });
-  }
-
-  // Online card payment for an order. Card details go to the gateway only; the order keeps
-  // just the brand, the last 4 digits and the transaction id.
-  async function payOrder(id, card) {
-    const s0 = db.get();
-    const u = requireUser(s0);
-    const o0 = ordersOf(s0).find((x) => x.id === id);
-    if (!o0 || o0.userId !== u.id) fail('not_found');
-    if (!needsPayment(o0)) fail(payStatus(o0) === 'paid' ? 'already_paid' : 'not_payable');
-    TB.payments.validate(card);
-
-    const res = await TB.payments.charge({ amount: o0.total, card });
-    return db.transact((s) => {
-      const o = ordersOf(s).find((x) => x.id === id);
-      if (!o) fail('not_found');
-      const at = new Date().toISOString();
-      o.paymentAttempts = (o.paymentAttempts || []).concat({ at, ok: res.ok, code: res.code || null, brand: res.brand, last4: res.last4 });
-      if (!res.ok) {
-        o.paymentStatus = 'failed';
-        // Saved first, then reported, so the attempt shows up for the admin
-        return { order: orderView(s, o), error: res.code };
-      }
-      // Paid while the order was cancelled in another tab → refund straight away
-      o.paymentStatus = 'paid';
-      o.paidAt = at;
-      o.card = { brand: res.brand, last4: res.last4 };
-      o.txnId = res.txnId;
-      if (o.status === 'cancelled') refundIfPaid(o);
-      return { order: orderView(s, o) };
-    }).then((r) => { if (r.error) fail(r.error); return r.order; });
   }
 
   // ---------- admin ----------
@@ -492,36 +494,10 @@
         todayGuests: todays.reduce((n, b) => n + b.guests, 0),
         upcoming: upcoming.length,
         cancelled: s.bookings.filter((b) => b.status === 'cancelled').length,
+        newOrders: s.orders.filter((o) => o.status === 'new').length,
+        unpaidPenalties: s.penalties.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0),
         next: upcoming.map((b) => bookingView(s, b)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6),
-        activeOrders: ordersOf(s).filter((o) => !['delivered', 'cancelled'].includes(o.status)).length,
-        todayOrders: ordersOf(s).filter((o) => U.dateStr(new Date(o.createdAt)) === today).length,
       };
-    },
-
-    async orders(f = {}) {
-      const s = db.get();
-      requireAdmin(s);
-      const q = str(f.q, 80).toLowerCase();
-      return ordersOf(s)
-        .filter((o) => !f.restaurantId || o.restaurantId === f.restaurantId)
-        .filter((o) => !f.status || o.status === f.status || (f.status === 'active' && !['delivered', 'cancelled'].includes(o.status)))
-        .map((o) => orderView(s, o))
-        .filter((o) => !q || o.code.toLowerCase().includes(q) || o.name.toLowerCase().includes(q) || o.phone.includes(q.replace(/\s/g, '')))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    },
-
-    async setOrderStatus(id, status) {
-      if (!ORDER_STATUSES.includes(status)) fail('validation', { field: 'status', msg: 'required' });
-      return db.transact((s) => {
-        requireAdmin(s);
-        const o = ordersOf(s).find((x) => x.id === id);
-        if (!o) fail('not_found');
-        // The kitchen waits for online payment before it starts
-        if (needsPayment(o) && ['preparing', 'on_the_way', 'delivered'].includes(status)) fail('order_unpaid');
-        if (o.status !== status) setOrderStatusIn(s, o, status, 'admin');
-        if (status === 'cancelled') refundIfPaid(o);
-        return orderView(s, o);
-      });
     },
 
     async restaurants() {
@@ -551,6 +527,8 @@
         slotMinutes: Number(input.slotMinutes),
         durationMin: Number(input.durationMin),
         active: !!input.active,
+        delivery: !!input.delivery,
+        cancelFee: Math.round(Number(input.cancelFee) || 0),
       };
       if (data.name.length < 2) fail('validation', { field: 'name', msg: 'name_short' });
       if (!CITIES.includes(data.city)) fail('validation', { field: 'city', msg: 'required' });
@@ -562,6 +540,7 @@
       if (![15, 30, 60].includes(data.slotMinutes)) fail('validation', { field: 'slotMinutes', msg: 'required' });
       if (!(data.durationMin >= 30 && data.durationMin <= 360)) fail('validation', { field: 'durationMin', msg: 'duration_invalid' });
       if (data.avgCheck < 0) fail('validation', { field: 'avgCheck', msg: 'required' });
+      if (!(data.cancelFee >= 0 && data.cancelFee <= 1_000_000)) fail('validation', { field: 'cancelFee', msg: 'price_invalid' });
       if (data.image && !/^(https:\/\/|data:image\/)/.test(data.image)) fail('validation', { field: 'image', msg: 'image_invalid' });
       const { open, close } = hours(data);
       if (close - open < data.durationMin) fail('validation', { field: 'close', msg: 'hours_short' });
@@ -590,6 +569,7 @@
         s.restaurants = s.restaurants.filter((r) => r.id !== id);
         s.tables = s.tables.filter((t) => t.restaurantId !== id);
         s.bookings = s.bookings.filter((b) => b.restaurantId !== id);
+        s.menu = s.menu.filter((m) => m.restaurantId !== id); // past orders keep the restaurant name snapshot
         return true;
       });
     },
@@ -675,25 +655,18 @@
       });
     },
 
-    async users() {
+    // Search matches name, email or phone (phone with or without spaces, +374 or 0XX)
+    async users(f = {}) {
       const s = db.get();
       requireAdmin(s);
-      return s.users.map((u) => ({
+      const q = str(f.q, 80).toLowerCase();
+      const qDigits = q.replace(/\D/g, '');
+      const qPhone = /^0\d+$/.test(qDigits) ? '374' + qDigits.slice(1) : qDigits;
+      return s.users.filter((u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+        || (qPhone.length >= 3 && (u.phone || '').replace(/\D/g, '').includes(qPhone))).map((u) => ({
         ...publicUser(u), blocked: !!u.blocked,
         bookings: s.bookings.filter((b) => b.userId === u.id).length,
       })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    },
-
-    async setUserRole(id, role) {
-      if (!['user', 'admin'].includes(role)) fail('forbidden');
-      return db.transact((s) => {
-        const me_ = requireAdmin(s);
-        if (id === me_.id) fail('self_change');
-        const u = s.users.find((x) => x.id === id);
-        if (!u) fail('not_found');
-        u.role = role;
-        return publicUser(u);
-      });
     },
 
     async setUserBlocked(id, blocked) {
@@ -707,16 +680,125 @@
       });
     },
 
-    async exportData() { const s = db.get(); requireAdmin(s); return clone({ ...s, users: s.users.map(({ hash, salt, ...u }) => u) }); },
+    // Removes the account with all its bookings and orders; the administrator can't delete themselves
+    async deleteUser(id) {
+      return db.transact((s) => {
+        const me_ = requireAdmin(s);
+        if (id === me_.id) fail('self_change');
+        if (!s.users.some((x) => x.id === id)) fail('not_found');
+        s.users = s.users.filter((x) => x.id !== id);
+        s.bookings = s.bookings.filter((b) => b.userId !== id);
+        s.orders = s.orders.filter((o) => o.userId !== id);
+        s.penalties = s.penalties.filter((p) => p.userId !== id);
+        return true;
+      });
+    },
+
+    // ----- penalties -----
+    async penalties(f = {}) {
+      const s = db.get();
+      requireAdmin(s);
+      return s.penalties
+        .filter((p) => !f.status || p.status === f.status)
+        .map((p) => penaltyView(s, p))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    // paid = the customer paid the venue; waived = the venue forgave it. Either one unblocks booking.
+    async setPenaltyStatus(id, status) {
+      if (!PENALTY_STATUSES.includes(status)) fail('validation', { field: 'status', msg: 'required' });
+      return db.transact((s) => {
+        requireAdmin(s);
+        const p = s.penalties.find((x) => x.id === id);
+        if (!p) fail('not_found');
+        p.status = status;
+        p.settledAt = status === 'unpaid' ? null : new Date().toISOString();
+        return penaltyView(s, p);
+      });
+    },
+
+    // ----- delivery: menu -----
+    async menu(restaurantId) {
+      const s = db.get();
+      requireAdmin(s);
+      return s.menu.filter((m) => m.restaurantId === restaurantId).map(clone)
+        .sort((a, b) => (a.category || '').localeCompare(b.category || '', 'hy') || a.name.localeCompare(b.name, 'hy'));
+    },
+
+    async saveMenuItem(input) {
+      const data = {
+        name: str(input.name, 80),
+        category: str(input.category, 40),
+        description: str(input.description, 300),
+        price: Math.round(Number(input.price)),
+        available: !!input.available,
+      };
+      if (data.name.length < 2) fail('validation', { field: 'name', msg: 'name_short' });
+      if (!(data.price > 0 && data.price <= 1_000_000)) fail('validation', { field: 'price', msg: 'price_invalid' });
+      return db.transact((s) => {
+        requireAdmin(s);
+        let m;
+        if (input.id) {
+          m = s.menu.find((x) => x.id === input.id);
+          if (!m) fail('not_found');
+          Object.assign(m, data); // placed orders keep their own name/price snapshot
+        } else {
+          getRestaurantOrFail(s, input.restaurantId, true);
+          m = { id: U.randomId('m'), restaurantId: input.restaurantId, ...data };
+          s.menu.push(m);
+        }
+        return clone(m);
+      });
+    },
+
+    async deleteMenuItem(id) {
+      return db.transact((s) => {
+        requireAdmin(s);
+        if (!s.menu.some((m) => m.id === id)) fail('not_found');
+        s.menu = s.menu.filter((m) => m.id !== id);
+        return true;
+      });
+    },
+
+    // ----- delivery: orders -----
+    async orders(f = {}) {
+      const s = db.get();
+      requireAdmin(s);
+      const q = str(f.q, 80).toLowerCase();
+      return s.orders
+        .filter((o) => !f.restaurantId || o.restaurantId === f.restaurantId)
+        .filter((o) => !f.status || o.status === f.status)
+        .filter((o) => !q || o.code.toLowerCase().includes(q) || o.name.toLowerCase().includes(q)
+          || o.phone.includes(q.replace(/\s/g, '')) || o.address.toLowerCase().includes(q))
+        .map((o) => orderView(s, o))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    async setOrderStatus(id, status) {
+      if (!ORDER_STATUSES.includes(status)) fail('validation', { field: 'status', msg: 'required' });
+      return db.transact((s) => {
+        requireAdmin(s);
+        const o = s.orders.find((x) => x.id === id);
+        if (!o) fail('not_found');
+        o.status = status;
+        if (status === 'cancelled') o.cancelledAt = new Date().toISOString();
+        return orderView(s, o);
+      });
+    },
+
+    async exportData() { const s = db.get(); requireAdmin(s); return clone({ ...s, users: s.users.map(({ hash, salt, adminKey, ...u }) => u) }); },
+
+    // Wipes all data and starts over from the seed (demo venues + the admin account)
+    async resetData() { requireAdmin(db.get()); await db.reset(); },
   };
 
   TB.api = {
-    CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, MAX_DAYS_AHEAD,
-    register, login, logout, me, updateProfile,
+    CUISINES, CITIES, ZONES, STATUSES, ORDER_STATUSES, PAYMENTS, PENALTY_STATUSES, MAX_QTY, MAX_DAYS_AHEAD, LATE_CANCEL_HOURS,
+    register, resendCode, cancelRegistration, confirmRegistration, login, logout, me, updateProfile,
     listRestaurants, getRestaurant, filters,
     slots, tablesAt,
-    createBooking, myBookings, getBooking, cancelBooking,
-    getMenu, createOrder, myOrders, getOrder, cancelOrder, payOrder,
+    createBooking, myBookings, getBooking, cancelBooking, myPenalties,
+    menu, createOrder, myOrders, getOrder, cancelOrder,
     admin,
   };
 })(window.TB);

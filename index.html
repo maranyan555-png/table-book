@@ -2,359 +2,75 @@
 <html lang="hy">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Անուն Ազգանուն</title>
-  <meta name="description" content="Անձնական այցեքարտ կայք">
-  <script>
-    // Թեման կիրառում ենք մինչև էջի նկարվելը, որ չթարթի
-    (function () {
-      var t = null;
-      try { t = localStorage.getItem("theme"); } catch (e) {}
-      if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.dataset.theme = t;
-    })();
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Table-Book</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M8 13h16M10 13v9M22 13v9M13 9h6' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #f7f7fb;
-      --surface: rgba(255, 255, 255, .7);
-      --surface-solid: #ffffff;
-      --text: #0f1020;
-      --muted: #5d6075;
-      --border: rgba(15, 16, 32, .08);
-      --accent-1: #6d5dfc;
-      --accent-2: #ec4899;
-      --accent-3: #06b6d4;
-      --glow: rgba(109, 93, 252, .25);
-      --shadow: 0 10px 40px -12px rgba(30, 20, 90, .18);
-    }
-    :root[data-theme="dark"] {
-      --bg: #0a0b14;
-      --surface: rgba(255, 255, 255, .04);
-      --surface-solid: #14151f;
-      --text: #f1f1f7;
-      --muted: #9a9cb3;
-      --border: rgba(255, 255, 255, .08);
-      --accent-1: #8b7dff;
-      --accent-2: #f472b6;
-      --accent-3: #22d3ee;
-      --glow: rgba(139, 125, 255, .35);
-      --shadow: 0 10px 40px -12px rgba(0, 0, 0, .6);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: "Noto Sans Armenian", system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-      overflow-x: hidden;
-      transition: background-color .4s, color .4s;
-    }
-    a { color: inherit; }
-    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-
-    /* Ֆոնի գունավոր «բլոբներ» */
-    .bg-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-    .bg-blobs span {
-      position: absolute; border-radius: 50%; filter: blur(90px); opacity: .45;
-      animation: float 18s ease-in-out infinite alternate;
-    }
-    .bg-blobs span:nth-child(1) { width: 480px; height: 480px; background: var(--accent-1); top: -160px; left: -120px; }
-    .bg-blobs span:nth-child(2) { width: 380px; height: 380px; background: var(--accent-2); top: 30%; right: -140px; animation-delay: -6s; }
-    .bg-blobs span:nth-child(3) { width: 340px; height: 340px; background: var(--accent-3); bottom: -140px; left: 30%; animation-delay: -12s; }
-    :root[data-theme="dark"] .bg-blobs span { opacity: .22; }
-    @keyframes float { to { transform: translate(60px, 40px) scale(1.1); } }
-
-    /* Նավիգացիա */
-    header { position: sticky; top: 12px; z-index: 20; padding: 0 16px; }
-    nav {
-      max-width: 1040px; margin: 0 auto;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      height: 60px; padding: 0 10px 0 20px;
-      background: var(--surface); border: 1px solid var(--border);
-      backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%);
-      border-radius: 999px; box-shadow: var(--shadow);
-    }
-    nav .logo { font-weight: 800; text-decoration: none; letter-spacing: -.02em; }
-    nav .logo b {
-      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    nav ul { display: flex; gap: 4px; list-style: none; }
-    nav ul a {
-      display: block; padding: 8px 14px; border-radius: 999px;
-      text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 500;
-      transition: color .2s, background .2s;
-    }
-    nav ul a:hover { color: var(--text); background: var(--border); }
-    .nav-right { display: flex; align-items: center; gap: 6px; }
-
-    .theme-toggle {
-      width: 40px; height: 40px; flex: none; border-radius: 50%;
-      border: 1px solid var(--border); background: var(--surface-solid); color: var(--text);
-      display: grid; place-items: center; cursor: pointer;
-      transition: transform .3s, border-color .2s;
-    }
-    .theme-toggle:hover { border-color: var(--accent-1); transform: rotate(20deg); }
-    .theme-toggle svg { width: 18px; height: 18px; }
-    .theme-toggle .sun { display: none; }
-    :root[data-theme="dark"] .theme-toggle .sun { display: block; }
-    :root[data-theme="dark"] .theme-toggle .moon { display: none; }
-
-    /* Գլխավոր բլոկ */
-    .hero { padding: 110px 0 90px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: center; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 500;
-      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
-    }
-    .badge::before {
-      content: ""; width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
-      box-shadow: 0 0 0 4px rgba(34, 197, 94, .2);
-    }
-    .hero h1 {
-      font-size: clamp(38px, 7vw, 68px); line-height: 1.05; letter-spacing: -.03em;
-      font-weight: 800; margin: 20px 0 16px;
-    }
-    .grad {
-      background: linear-gradient(90deg, var(--accent-1), var(--accent-2) 60%, var(--accent-3));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero p { color: var(--muted); font-size: 18px; max-width: 48ch; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 14px 26px; border-radius: 14px; font-weight: 600; text-decoration: none;
-      transition: transform .2s, box-shadow .2s;
-    }
-    .btn:hover { transform: translateY(-2px); }
-    .btn-primary {
-      color: #fff; background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      box-shadow: 0 8px 24px -6px var(--glow);
-    }
-    .btn-primary:hover { box-shadow: 0 14px 32px -6px var(--glow); }
-    .btn-ghost { background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(10px); }
-
-    .portrait { position: relative; justify-self: center; width: min(320px, 80vw); aspect-ratio: 1; }
-    .portrait::before {
-      content: ""; position: absolute; inset: -3px; border-radius: 36px;
-      background: conic-gradient(from 180deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
-      animation: spin 8s linear infinite;
-    }
-    .portrait .inner {
-      position: relative; height: 100%; border-radius: 34px; background: var(--surface-solid);
-      display: grid; place-items: center; font-size: 96px; font-weight: 800; letter-spacing: -.04em;
-    }
-    @keyframes spin { to { filter: hue-rotate(360deg); } }
-    .portrait .chip {
-      position: absolute; padding: 10px 14px; border-radius: 14px; font-size: 14px; font-weight: 600;
-      background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); white-space: nowrap;
-    }
-    .portrait .chip.c1 { top: 18px; left: -36px; }
-    .portrait .chip.c2 { bottom: 24px; right: -28px; }
-
-    /* Բաժիններ */
-    section { padding: 72px 0; }
-    .eyebrow { color: var(--accent-1); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
-    h2 { font-size: clamp(28px, 4.5vw, 40px); letter-spacing: -.02em; line-height: 1.15; margin: 8px 0 28px; }
-
-    .about { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: stretch; }
-    .about p { color: var(--muted); font-size: 17px; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .stat { text-align: center; padding: 22px 12px; }
-    .stat strong { display: block; font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
-    .stat span { color: var(--muted); font-size: 14px; }
-
-    .glass {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
-    }
-    .about .text { padding: 28px; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .card { padding: 28px; transition: transform .3s, border-color .3s; }
-    .card:hover { transform: translateY(-6px); border-color: var(--accent-1); }
-    .card .icon {
-      width: 48px; height: 48px; border-radius: 14px; margin-bottom: 18px;
-      display: grid; place-items: center; color: #fff;
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      box-shadow: 0 8px 20px -6px var(--glow);
-    }
-    .card:nth-child(2) .icon { background: linear-gradient(135deg, var(--accent-2), #f97316); }
-    .card:nth-child(3) .icon { background: linear-gradient(135deg, var(--accent-3), var(--accent-1)); }
-    .card .icon svg { width: 24px; height: 24px; }
-    .card h3 { font-size: 19px; margin-bottom: 6px; }
-    .card p { color: var(--muted); font-size: 15px; }
-
-    .contacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
-    .contacts a {
-      display: flex; align-items: center; gap: 14px; padding: 18px 20px; text-decoration: none;
-      transition: transform .2s, border-color .2s;
-    }
-    .contacts a:hover { transform: translateY(-3px); border-color: var(--accent-2); }
-    .contacts .ic {
-      width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center;
-      background: var(--border); color: var(--accent-1);
-    }
-    .contacts .ic svg { width: 20px; height: 20px; }
-    .contacts small { display: block; color: var(--muted); font-size: 13px; }
-    .contacts span { font-weight: 600; word-break: break-all; }
-
-    footer { padding: 40px 0 48px; text-align: center; color: var(--muted); font-size: 14px; }
-
-    /* Հայտնվելու անիմացիա */
-    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
-    .reveal.in { opacity: 1; transform: none; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before { animation: none !important; transition: none !important; }
-      .reveal { opacity: 1; transform: none; }
-    }
-
-    @media (max-width: 820px) {
-      .hero { grid-template-columns: 1fr; text-align: center; padding: 64px 0 48px; gap: 56px; }
-      .hero p { margin: 0 auto; }
-      .actions { justify-content: center; }
-      .portrait { width: min(240px, 64vw); }
-      .portrait .inner { font-size: 72px; }
-      .portrait .chip.c1 { left: -20px; }
-      .portrait .chip.c2 { right: -16px; }
-      .about { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 640px) {
-      header { padding: 0 12px; }
-      nav { padding: 0 6px; justify-content: center; }
-      nav .logo { display: none; }
-      nav ul { gap: 0; }
-      nav ul a { padding: 8px 9px; font-size: 13px; white-space: nowrap; }
-      .theme-toggle { width: 36px; height: 36px; }
-      section { padding: 52px 0; }
-    }
-  </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Apply the saved (or system) theme before first paint to avoid a light flash
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('tablebook.theme'); } catch (e) { /* ignore */ }
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 </head>
 <body>
-  <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
-
-  <header>
-    <nav>
-      <a href="#" class="logo"><b>Ա.</b> Ազգանուն</a>
-      <div class="nav-right">
-        <ul>
-          <li><a href="#about">Իմ մասին</a></li>
-          <li><a href="#services">Ծառայություններ</a></li>
-          <li><a href="#contact">Կապ</a></li>
-        </ul>
-        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Փոխել թեման" title="Լուսավոր / մութ ռեժիմ">
-          <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        </button>
-      </div>
-    </nav>
+  <a class="skip-link" href="#main" data-i18n="nav.skip"></a>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#/" class="brand" aria-label="Table-Book">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8"/><path d="M8 13h16M10 13v9M22 13v9M13 9h6"/></svg>
+        </span>
+        <span class="brand-name">Table<span>-Book</span></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="main"></nav>
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button">
+        <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <button class="icon-btn nav-toggle" id="navToggle" aria-expanded="false" aria-controls="nav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
   </header>
 
-  <main class="wrap">
-    <div class="hero">
-      <div class="reveal">
-        <span class="badge">Հասանելի եմ նոր նախագծերի համար</span>
-        <h1>Բարև, ես <span class="grad">Լեվոնն </span> եմ</h1>
-        <p>Մասնագիտություն / պաշտոն։ Կարճ նախադասություն այն մասին, թե ինչով եք զբաղվում և ինչպես կարող եք օգնել ձեր հաճախորդներին։</p>
-        <div class="actions">
-          <a href="#contact" class="btn btn-primary">Կապվել ինձ հետ →</a>
-          <a href="#services" class="btn btn-ghost">Ծառայություններ</a>
-        </div>
-      </div>
-      <div class="portrait reveal" aria-hidden="true">
-        <div class="inner"><span class="grad">ԱԱ</span></div>
-        <div class="chip c1">✨ 5+ տարի փորձ</div>
-        <div class="chip c2">📍 Երևան</div>
-      </div>
+  <main id="main" class="main" tabindex="-1"></main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© <span id="year"></span> Table-Book</span>
+      <span class="footer-note" data-i18n="footer.note"></span>
+      <label class="lang-select" id="langWrap" hidden>
+        <span class="sr-only" data-i18n="footer.language"></span>
+        <select id="langSelect"></select>
+      </label>
     </div>
+  </footer>
 
-    <section id="about">
-      <div class="eyebrow reveal">Իմ մասին</div>
-      <h2 class="reveal">Մի քանի խոսք ինձ մասին</h2>
-      <div class="about">
-        <div class="glass text reveal">
-          <p>Այստեղ գրեք ձեր մասին՝ փորձը, կրթությունը, ինչն է ձեզ առանձնացնում։ Մի քանի նախադասությունը բավական է։ Օրինակ՝ «5 տարվա փորձ ունեմ … ոլորտում, աշխատել եմ … ընկերությունների հետ»։</p>
-        </div>
-        <div class="stats">
-          <div class="glass stat reveal"><strong class="grad">5+</strong><span>տարի փորձ</span></div>
-          <div class="glass stat reveal"><strong class="grad">120+</strong><span>նախագիծ</span></div>
-          <div class="glass stat reveal"><strong class="grad">80+</strong><span>հաճախորդ</span></div>
-          <div class="glass stat reveal"><strong class="grad">24/7</strong><span>աջակցություն</span></div>
-        </div>
-      </div>
-    </section>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <div class="modal-root" id="modalRoot"></div>
 
-    <section id="services">
-      <div class="eyebrow reveal">Ծառայություններ</div>
-      <h2 class="reveal">Ինչով կարող եմ օգնել</h2>
-      <div class="grid">
-        <div class="glass card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></div>
-          <h3>Ծառայություն 1</h3>
-          <p>Կարճ նկարագրություն, թե ինչ է ստանում հաճախորդը։</p>
-        </div>
-        <div class="glass card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg></div>
-          <h3>Ծառայություն 2</h3>
-          <p>Կարճ նկարագրություն, թե ինչ է ստանում հաճախորդը։</p>
-        </div>
-        <div class="glass card reveal">
-          <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
-          <h3>Ծառայություն 3</h3>
-          <p>Կարճ նկարագրություն, թե ինչ է ստանում հաճախորդը։</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="contact">
-      <div class="eyebrow reveal">Կապ</div>
-      <h2 class="reveal">Եկեք խոսենք ձեր նախագծի մասին</h2>
-      <div class="contacts">
-        <a class="glass reveal" href="tel:+37400000000">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
-          <div><small>Հեռախոս</small><span>+374 00 000 000</span></div>
-        </a>
-        <a class="glass reveal" href="mailto:example@mail.com">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg></div>
-          <div><small>Էլ. փոստ</small><span>example@mail.com</span></div>
-        </a>
-        <a class="glass reveal" href="https://t.me/username" target="_blank" rel="noopener">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
-          <div><small>Telegram</small><span>@username</span></div>
-        </a>
-        <a class="glass reveal" href="https://instagram.com/username" target="_blank" rel="noopener">
-          <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".5" fill="currentColor"/></svg></div>
-          <div><small>Instagram</small><span>@username</span></div>
-        </a>
-      </div>
-    </section>
-  </main>
-
-  <footer>© <span id="year"></span> Անուն Ազգանուն · Բոլոր իրավունքները պաշտպանված են</footer>
-
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-
-    // Մութ / լուսավոր ռեժիմի կոճակ
-    document.getElementById("themeToggle").addEventListener("click", function () {
-      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("theme", next); } catch (e) {}
-    });
-
-    // Բաժինների հայտնվելը scroll-ի ժամանակ
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
-  </script>
+  <!-- core -->
+  <script src="js/i18n.js"></script>
+  <script src="js/locales/hy.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/remote.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/cart.js"></script>
+  <!-- views -->
+  <script src="js/views/home.js"></script>
+  <script src="js/views/restaurant.js"></script>
+  <script src="js/views/auth.js"></script>
+  <script src="js/views/account.js"></script>
+  <script src="js/views/admin.js"></script>
+  <script src="js/views/delivery.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

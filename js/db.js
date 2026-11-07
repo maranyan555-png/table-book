@@ -17,7 +17,14 @@
   }
 
   function empty() {
-    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [], orders: [] };
+    return { version: VERSION, users: [], restaurants: [], tables: [], bookings: [], menu: [], orders: [], penalties: [] };
+  }
+  // Collections added after v1 shipped (delivery, penalties): fill them in for existing data
+  function upgrade(d) {
+    if (!Array.isArray(d.menu)) d.menu = [];
+    if (!Array.isArray(d.orders)) d.orders = [];
+    if (!Array.isArray(d.penalties)) d.penalties = [];
+    return d;
   }
 
   function read() {
@@ -26,7 +33,7 @@
     if (!raw) return null;
     try {
       const d = JSON.parse(raw);
-      return d && d.version === VERSION ? d : null;
+      return d && d.version === VERSION ? upgrade(d) : null;
     } catch { return null; }
   }
 
@@ -40,12 +47,20 @@
   }
 
   // Read-only snapshot. Callers must not mutate it.
+  // Seeders: the catalogue on first run, the admin account on every load (see js/seed.js).
   function get() {
     if (!cache) cache = read();
     if (!cache) {
       cache = empty();
       if (TB.seed) TB.seed(cache);
+      if (TB.seedAdmin) TB.seedAdmin(cache);
       write(cache);
+    } else {
+      let changed = false;
+      // Data saved while the catalogue started empty: add the demo venues once
+      if (TB.seed && !cache.demoSeeded && !cache.restaurants.length) { TB.seed(cache); changed = true; }
+      if (TB.seedAdmin && TB.seedAdmin(cache)) changed = true;
+      if (changed) write(cache);
     }
     return cache;
   }
@@ -60,7 +75,8 @@
   // fn(state) mutates state and returns a result; state is saved only if fn doesn't throw.
   async function transact(fn) {
     const result = await withLock(async () => {
-      const fresh = read() || get();
+      let fresh = read();
+      if (!fresh) { cache = null; fresh = get(); } // storage was cleared elsewhere: start from a fresh seed
       const draft = JSON.parse(JSON.stringify(fresh));
       const r = await fn(draft);
       write(draft);

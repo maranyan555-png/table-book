@@ -26,22 +26,40 @@
           <span class="code" title="${esc(t('booking.code'))}">${esc(b.code)}</span>
           <span class="booking-actions">
             <a class="btn btn-ghost btn-sm" href="#/booking/${esc(b.id)}">${esc(t('common.details'))}</a>
-            ${b.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel="${esc(b.id)}">${esc(t('booking.cancel'))}</button>` : ''}
+            ${b.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel="${esc(b.id)}" data-fee="${esc(b.cancelFeeNow)}">${esc(t('booking.cancel'))}</button>` : ''}
           </span>
         </div>
       </div>
     </article>`;
   }
 
-  async function cancelFlow(id, after) {
-    const ok = await ui.confirmDialog({ title: t('booking.cancelTitle'), text: t('booking.cancelText'), confirm: t('booking.cancelConfirm'), danger: true });
+  // `fee` > 0: cancelling now is late and the venue's penalty goes on the customer's account
+  async function cancelFlow(id, after, fee) {
+    fee = Number(fee) || 0;
+    const ok = await ui.confirmDialog({
+      title: t('booking.cancelTitle'),
+      text: fee ? t('booking.cancelLateText', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(fee) }) : t('booking.cancelText'),
+      confirm: fee ? t('booking.cancelLateConfirm', { v: fmt.money(fee) }) : t('booking.cancelConfirm'),
+      danger: true,
+    });
     if (!ok) return;
     try {
-      await TB.api.cancelBooking(id);
-      ui.toast(t('booking.cancelled'), 'success');
+      const b = await TB.api.cancelBooking(id);
+      ui.toast(b.penalty ? t('booking.cancelledWithPenalty', { v: fmt.money(b.penalty.amount) }) : t('booking.cancelled'), b.penalty ? 'warn' : 'success', 5000);
       after();
     } catch (err) { ui.showError(err); }
   }
+
+  // Unpaid penalties banner: shown on the account page and the restaurant booking panel
+  function penaltyNotice(list) {
+    const unpaid = list.filter((p) => p.status === 'unpaid');
+    if (!unpaid.length) return '';
+    const total = unpaid.reduce((n, p) => n + p.amount, 0);
+    return `<div class="notice penalty-notice"><strong>${esc(t('penalty.unpaidTitle', { v: fmt.money(total) }))}</strong>
+      <div>${esc(t('penalty.unpaidText'))}</div>
+      <ul>${unpaid.map((p) => `<li>${esc(p.restaurantName)} · <span class="code">${esc(p.bookingCode)}</span> · ${esc(fmt.money(p.amount))}</li>`).join('')}</ul></div>`;
+  }
+  TB.penaltyNotice = penaltyNotice;
 
   TB.views.account = async (ctx) => {
     let tab = ['history', 'orders'].includes(ctx.query.get('tab')) ? ctx.query.get('tab') : 'upcoming';
@@ -55,6 +73,7 @@
           </div>
           <button class="btn btn-ghost" id="editProfile">${ui.icon('edit')}${esc(t('account.editProfile'))}</button>
         </div>
+        <div id="penalties"></div>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="upcoming"></button>
           <button class="tab" role="tab" data-tab="history"></button>
@@ -64,9 +83,9 @@
       </div>`;
 
     async function refresh() {
-      const all = await TB.api.myBookings();
-      const orders = await TB.api.myOrders();
+      const [all, orders, fines] = await Promise.all([TB.api.myBookings(), TB.api.myOrders(), TB.api.myPenalties()]);
       if (!ctx.isCurrent()) return;
+      document.getElementById('penalties').innerHTML = penaltyNotice(fines);
       const upcoming = all.filter((b) => b.status === 'confirmed' && b.upcoming);
       const history = all.filter((b) => !(b.status === 'confirmed' && b.upcoming)).reverse();
       const counts = { upcoming: upcoming.length, history: history.length, orders: orders.length };
@@ -78,8 +97,8 @@
       });
       if (tab === 'orders') {
         document.getElementById('list').innerHTML = orders.length
-          ? orders.map(TB.orderUi.orderCard).join('')
-          : ui.empty('🛵', t('account.emptyOrders'), '', `<a class="btn btn-primary" href="#/">${esc(t('account.orderFood'))}</a>`);
+          ? orders.map(TB.delivery.orderCard).join('')
+          : ui.empty('🛵', t('delivery.noOrders'), t('delivery.noOrdersHint'));
         return;
       }
       const items = tab === 'upcoming' ? upcoming : history;
@@ -95,7 +114,9 @@
     });
     document.getElementById('list').addEventListener('click', (e) => {
       const b = e.target.closest('[data-cancel]');
-      if (b) cancelFlow(b.dataset.cancel, refresh);
+      if (b) cancelFlow(b.dataset.cancel, refresh, b.dataset.fee);
+      const o = e.target.closest('[data-cancel-order]');
+      if (o) TB.delivery.cancelOrderFlow(o.dataset.cancelOrder, refresh);
     });
     document.getElementById('editProfile').addEventListener('click', () => {
       const modal = ui.openModal({
@@ -156,6 +177,8 @@
               <div><dt>${esc(t('booking.contact'))}</dt><dd>${esc(b.name)}<br><span class="muted">${esc(U.formatPhone(b.phone))}</span></dd></div>
               ${b.note ? `<div class="span2"><dt>${esc(t('booking.note'))}</dt><dd>${esc(b.note)}</dd></div>` : ''}
               ${b.status === 'cancelled' && b.cancelledAt ? `<div class="span2"><dt>${esc(t('booking.cancelledAt'))}</dt><dd>${esc(fmt.dateTime(b.cancelledAt))}${b.cancelledBy === 'admin' ? ' · ' + esc(t('booking.byVenue')) : ''}</dd></div>` : ''}
+              ${b.penalty ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd>${esc(fmt.money(b.penalty.amount))} · ${esc(t('penaltyStatus.' + b.penalty.status))}</dd></div>` : ''}
+              ${b.canCancel && b.cancelFeeNow ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd class="penalty-warn">${esc(t('booking.lateWarning', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(b.cancelFeeNow) }))}</dd></div>` : ''}
             </dl>
             <div class="confirm-actions">
               ${r.phone ? `<a class="btn btn-ghost" href="tel:${esc(r.phone)}">${ui.icon('phone')}${esc(t('booking.callVenue'))}</a>` : ''}
@@ -164,7 +187,7 @@
           </div>
         </div>`;
       const c = document.getElementById('cancelBtn');
-      if (c) c.addEventListener('click', () => cancelFlow(b.id, draw));
+      if (c) c.addEventListener('click', () => cancelFlow(b.id, draw, b.cancelFeeNow));
     }
     ctx.onData(() => draw().catch(() => {}));
     await draw();

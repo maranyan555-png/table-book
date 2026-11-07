@@ -5,24 +5,39 @@
   const main = document.getElementById('main');
   let cleanup = [];
   let renderSeq = 0;
+  let navUser = null; // last signed-in user, so the cart link can refresh the nav on its own
+  let renderedAt = ''; // address of the last render, to ignore duplicate navigation events
 
   const ROUTES = [
     [/^\/$/, 'home'],
     [/^\/r\/([\w-]+)$/, 'restaurant'],
-    [/^\/r\/([\w-]+)\/order$/, 'order'],
-    [/^\/order\/([\w-]+)$/, 'orderDetails', { auth: true }],
-    [/^\/pay\/([\w-]+)$/, 'pay', { auth: true }],
     [/^\/login$/, 'login'],
     [/^\/register$/, 'register'],
     [/^\/me$/, 'account', { auth: true }],
     [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
+    [/^\/checkout$/, 'checkout', { auth: true }],
+    [/^\/order\/([\w-]+)$/, 'order', { auth: true }],
     [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
   ];
 
+  // Served from the site root (server.js / hosting), the admin panel has a clean address: /admin.
+  // Everything else — and the whole app when the file is opened directly — uses #/ routes.
+  const ROOT_MODE = location.protocol.startsWith('http') && /^\/(admin\/?)?$/.test(location.pathname);
+  const onAdminPath = () => ROOT_MODE && /^\/admin\/?$/.test(location.pathname);
+  const ADMIN_HREF = ROOT_MODE ? '/admin' : '#/admin';
+
   function parseHash() {
-    const raw = location.hash.replace(/^#/, '') || '/';
+    const raw = location.hash.replace(/^#/, '') || (onAdminPath() ? '/admin' : '/');
     const [path, qs] = raw.split('?');
     return { path, query: new URLSearchParams(qs || '') };
+  }
+
+  // Keep the address bar at /admin while in the admin panel, and back at / elsewhere
+  function syncAddress(path) {
+    if (!ROOT_MODE) return;
+    const inAdmin = /^\/admin(\/|$)/.test(path);
+    const want = inAdmin ? (path === '/admin' ? '/admin' : '/admin' + location.hash) : '/' + location.hash;
+    if (location.pathname + location.hash !== want) history.replaceState(history.state, '', want);
   }
 
   function go(path) {
@@ -34,13 +49,15 @@
     const nav = document.getElementById('nav');
     const { path } = parseHash();
     const link = (href, label, extra = '') => {
-      const active = href === '#/' ? path === '/' : path.startsWith(href.slice(1));
+      const route = href.replace(/^#/, '');
+      const active = route === '/' ? path === '/' : path.startsWith(route);
       return `<a href="${href}" class="nav-link${active ? ' active' : ''}" ${extra}>${esc(label)}</a>`;
     };
     nav.innerHTML = [
       link('#/', t('nav.restaurants')),
       user ? link('#/me', t('nav.myBookings')) : '',
-      user && user.role === 'admin' ? link('#/admin', t('nav.admin')) : '',
+      TB.cart.count() ? link('#/checkout', t('nav.cart', { n: TB.cart.count() })) : '',
+      user && user.role === 'admin' ? link(ADMIN_HREF, t('nav.admin'), 'data-admin-link') : '',
       user
         ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
            <button class="btn btn-ghost btn-sm" id="logoutBtn">${esc(t('nav.logout'))}</button>`
@@ -59,8 +76,11 @@
     TB.ui.closeModal();
 
     const { path, query } = parseHash();
+    syncAddress(path);
+    renderedAt = location.pathname + location.hash;
     let user = null;
     try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    navUser = user;
     renderNav(user);
 
     const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);
@@ -93,80 +113,73 @@
     return `<div class="container section">${TB.ui.empty('🍽', text || t('errors.not_found'), '', `<a class="btn btn-primary" href="#/">${esc(t('common.toHome'))}</a>`)}</div>`;
   }
 
+  // Light / dark theme. index.html applies it before first paint; this wires up the toggle.
+  // Without a saved choice the theme follows the system setting.
+  const THEME_KEY = 'tablebook.theme';
+  function initTheme() {
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    const media = matchMedia('(prefers-color-scheme: dark)');
+    const saved = () => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } };
+    const apply = (theme) => {
+      root.setAttribute('data-theme', theme);
+      const label = t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark');
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    };
+    apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* storage unavailable */ }
+      apply(next);
+    });
+    media.addEventListener('change', (e) => { if (!saved()) apply(e.matches ? 'dark' : 'light'); });
+    // Theme changed in another tab
+    window.addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY) apply(e.newValue || (media.matches ? 'dark' : 'light'));
+    });
+  }
+
   function init() {
     TB.i18n.init();
     TB.i18n.apply();
     document.getElementById('year').textContent = new Date().getFullYear();
 
+    // Language selector appears automatically when more than one locale is loaded
+    const langs = Object.values(TB.i18n.locales);
+    if (langs.length > 1) {
+      const sel = document.getElementById('langSelect');
+      sel.innerHTML = langs.map((l) => `<option value="${l.code}"${l.code === TB.i18n.current ? ' selected' : ''}>${esc(l.meta.name)}</option>`).join('');
+      sel.addEventListener('change', () => { TB.i18n.setLang(sel.value); TB.i18n.apply(); render(); });
+      document.getElementById('langWrap').hidden = false;
+    }
+
     const toggle = document.getElementById('navToggle');
+    toggle.setAttribute('aria-label', t('nav.menu'));
     toggle.addEventListener('click', () => {
       const open = document.body.classList.toggle('nav-open');
       toggle.setAttribute('aria-expanded', String(open));
     });
 
-    // Light / dark theme toggle (initial theme is set by the inline script in index.html)
-    const THEME_KEY = 'tablebook.theme';
-    const root = document.documentElement;
-    const themeBtn = document.getElementById('themeToggle');
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    const setTheme = (theme, save) => {
-      root.dataset.theme = theme;
-      themeBtn.setAttribute('aria-label', t(theme === 'dark' ? 'nav.themeLight' : 'nav.themeDark'));
-      themeBtn.title = themeBtn.getAttribute('aria-label');
-      if (themeMeta) themeMeta.content = theme === 'dark' ? '#121211' : '#0f766e';
-      if (save) { try { localStorage.setItem(THEME_KEY, theme); } catch { /* storage unavailable */ } }
-    };
-    setTheme(root.dataset.theme === 'dark' ? 'dark' : 'light', false);
-    themeBtn.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
-    // Follow the system setting until the user picks a theme themselves
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      let saved = null;
-      try { saved = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
-      if (!saved) setTheme(e.matches ? 'dark' : 'light', false);
+    initTheme();
+    TB.cart.subscribe(() => renderNav(navUser));
+    // The /admin link opens the panel in place instead of reloading the page
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-admin-link]');
+      if (!a || !ROOT_MODE || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      go('/admin');
     });
-    // Theme picked in another tab
-    window.addEventListener('storage', (e) => { if (e.key === THEME_KEY && e.newValue) setTheme(e.newValue, false); });
-
-    // Language switcher in the header (shown when more than one locale is loaded)
-    const langMenu = document.getElementById('langMenu');
-    const langBtn = document.getElementById('langBtn');
-    const langList = document.getElementById('langList');
-    const langs = Object.values(TB.i18n.locales);
-    const openLang = (open) => { langList.hidden = !open; langBtn.setAttribute('aria-expanded', String(open)); };
-    // Texts that live outside the rendered page
-    const applyChrome = () => {
-      TB.i18n.apply();
-      toggle.setAttribute('aria-label', t('nav.menu'));
-      setTheme(root.dataset.theme, false);
-      langBtn.setAttribute('aria-label', t('nav.language'));
-      langBtn.title = t('nav.language');
-      document.getElementById('langCode').textContent = TB.i18n.locales[TB.i18n.current].meta.short || TB.i18n.current.toUpperCase();
-      langList.innerHTML = langs.map((l) => `<li><button type="button" class="lang-opt${l.code === TB.i18n.current ? ' active' : ''}" data-lang="${l.code}" lang="${l.code}">
-        <span>${esc(l.meta.name)}</span><small>${esc(l.meta.short || l.code.toUpperCase())}</small></button></li>`).join('');
-    };
-    if (langs.length > 1) {
-      langMenu.hidden = false;
-      langBtn.addEventListener('click', () => openLang(langList.hidden));
-      langList.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-lang]');
-        if (!b) return;
-        openLang(false);
-        if (b.dataset.lang === TB.i18n.current) return;
-        TB.i18n.setLang(b.dataset.lang);
-        applyChrome();
-        render();
-        langBtn.focus();
-      });
-      document.addEventListener('click', (e) => { if (!langMenu.contains(e.target)) openLang(false); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !langList.hidden) { openLang(false); langBtn.focus(); } });
-    }
-    applyChrome();
 
     try { TB.db.get(); } catch (e) {
       main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), TB.ui.errorText(e))}</div>`;
       return;
     }
-    window.addEventListener('hashchange', render);
+    // Back/forward between /admin and / changes the path, which fires popstate but not hashchange.
+    // Both events can fire for one step, so render only when the address actually changed.
+    const onAddress = () => { if (location.pathname + location.hash !== renderedAt) render(); };
+    window.addEventListener('hashchange', onAddress);
+    window.addEventListener('popstate', onAddress);
     // Sign-in / sign-out in another tab
     window.addEventListener('storage', (e) => { if (e.key === 'tablebook.session') render(); });
     render();
@@ -174,5 +187,11 @@
 
   TB.views = TB.views || {};
   TB.app = { go, render };
-  document.addEventListener('DOMContentLoaded', init);
+  // Start once the page is parsed and the server's API is known (js/remote.js)
+  document.addEventListener('DOMContentLoaded', () => {
+    (TB.ready || Promise.resolve()).then(init, () => {
+      TB.i18n.init();
+      main.innerHTML = `<div class="container section">${TB.ui.empty('⚠', t('errors.title'), t('errors.server_unavailable'))}</div>`;
+    });
+  });
 })(window.TB);

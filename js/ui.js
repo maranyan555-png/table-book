@@ -16,9 +16,8 @@
 
   function errorText(err) {
     if (err instanceof TB.AppError) {
-      // err.extra doubles as message parameters, e.g. { min } in "minimum order is {min}"
-      if (err.code === 'validation') return t('validation.' + (err.extra.msg || 'required'), err.extra);
-      return t('errors.' + err.code, err.extra);
+      if (err.code === 'validation') return t('validation.' + (err.extra.msg || 'required'));
+      return t('errors.' + err.code);
     }
     console.error(err);
     return t('errors.unknown');
@@ -151,8 +150,107 @@
     edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     arrowLeft: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+    scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l2-6H14M14 6h2.5l2.5 5M3 13.5h7l1.5 3.5"/><path d="M4 9h5v4.5"/></svg>',
   };
   const icon = (name, cls = 'ic') => `<span class="${cls}" aria-hidden="true">${icons[name] || ''}</span>`;
 
-  TB.ui = { toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons };
+  // ---------- custom dropdown ----------
+  // Native <select> popups can't be styled (white list on most devices), so the select stays in the
+  // form as the source of truth (hidden) and a styled button + listbox drives it.
+  let openDropdown = null;
+  function closeDropdown() { if (openDropdown) { openDropdown.close(); openDropdown = null; } }
+  document.addEventListener('click', (e) => { if (openDropdown && !openDropdown.root.contains(e.target)) closeDropdown(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openDropdown) { const b = openDropdown.btn; closeDropdown(); b.focus(); } });
+
+  let dropdownSeq = 0;
+  function enhanceSelect(select) {
+    const id = 'dd' + (++dropdownSeq);
+    const root = select.closest('.search-field') || select.parentElement;
+    root.classList.add('dd');
+    select.hidden = true;
+    select.tabIndex = -1;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', id);
+    const label = root.querySelector('.sr-only');
+    if (label) btn.setAttribute('aria-label', label.textContent);
+    const list = document.createElement('ul');
+    list.className = 'dd-list';
+    list.id = id;
+    list.setAttribute('role', 'listbox');
+    list.hidden = true;
+    select.after(btn, list);
+
+    const opts = () => Array.from(select.options);
+    let active = 0;
+
+    function sync() {
+      const cur = select.selectedOptions[0] || select.options[0];
+      btn.innerHTML = `<span class="dd-value">${esc(cur ? cur.textContent : '')}</span><span class="dd-caret" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>`;
+      root.classList.toggle('dd-filled', !!select.value);
+    }
+    function renderList() {
+      list.innerHTML = opts().map((o, i) => `<li role="option" id="${id}-${i}" data-i="${i}" class="dd-opt${i === active ? ' dd-active' : ''}" aria-selected="${o.selected}">
+        <span>${esc(o.textContent)}</span>${o.selected ? `<span class="dd-check" aria-hidden="true">${icons.check}</span>` : ''}</li>`).join('');
+      btn.setAttribute('aria-activedescendant', `${id}-${active}`);
+      const el = list.children[active];
+      if (el) el.scrollIntoView({ block: 'nearest' });
+    }
+    function open() {
+      closeDropdown();
+      active = Math.max(0, select.selectedIndex);
+      list.hidden = false;
+      root.classList.add('dd-open');
+      btn.setAttribute('aria-expanded', 'true');
+      renderList();
+      openDropdown = api;
+    }
+    function close() {
+      list.hidden = true;
+      root.classList.remove('dd-open');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.removeAttribute('aria-activedescendant');
+    }
+    function choose(i) {
+      const changed = select.selectedIndex !== i;
+      select.selectedIndex = i;
+      sync();
+      closeDropdown();
+      btn.focus();
+      if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    btn.addEventListener('click', () => (list.hidden ? open() : closeDropdown()));
+    btn.addEventListener('keydown', (e) => {
+      const n = select.options.length;
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        if (list.hidden) return open();
+        if (e.key === 'ArrowDown') active = Math.min(n - 1, active + 1);
+        if (e.key === 'ArrowUp') active = Math.max(0, active - 1);
+        if (e.key === 'Home') active = 0;
+        if (e.key === 'End') active = n - 1;
+        renderList();
+      } else if ((e.key === 'Enter' || e.key === ' ') && !list.hidden) {
+        e.preventDefault();
+        choose(active);
+      } else if (e.key === 'Tab') closeDropdown();
+    });
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus on the button
+    list.addEventListener('click', (e) => { const li = e.target.closest('[data-i]'); if (li) choose(Number(li.dataset.i)); });
+    list.addEventListener('mousemove', (e) => {
+      const li = e.target.closest('[data-i]');
+      if (li && Number(li.dataset.i) !== active) { active = Number(li.dataset.i); renderList(); }
+    });
+    select.addEventListener('change', sync);
+
+    const api = { root, btn, close, sync };
+    sync();
+    return api;
+  }
+
+  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons };
 })(window.TB);

@@ -67,4 +67,12 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+server.on('error', (e) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.error(`Port ${PORT} is already in use: Table-Book (or another program) is probably running already.`);
+  console.error(`Open http://localhost:${PORT}/ , stop the other server with Ctrl+C, or use another port:`);
+  console.error(process.platform === 'win32' ? '  $env:PORT=3001; npm start      (PowerShell)' : `  PORT=3001 npm start`);
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => console.log(`Table-Book: http://${HOST}:${PORT}/  (database: ${path.relative(ROOT, app.store.file)})  (Ctrl+C to stop)`));

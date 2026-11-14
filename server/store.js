@@ -69,6 +69,11 @@ const TABLES = [
     rows: (s, has) => s.orders.flatMap((o) => (o.items || []).map((x, i) => [o.id, i + 1, has.menu(x.menuId) ? x.menuId : null, x.name, x.price, x.qty])),
   },
   {
+    name: 'contact_messages', key: ['id'], cols: ['id', 'user_id', 'name', 'email', 'phone', 'message', 'status', 'created_at'],
+    rows: (s, has) => (s.messages || []).map((m) => [m.id, has.user(m.userId) ? m.userId : null, m.name, m.email, m.phone || '',
+      m.message, m.status, m.createdAt]),
+  },
+  {
     name: 'app_meta', key: ['key'], cols: ['key', 'value'],
     rows: (s) => (s.demoSeeded ? [['demoSeeded', 'true']] : []),
   },
@@ -76,7 +81,7 @@ const TABLES = [
 
 function toRows(s) {
   const ids = (list) => new Set(list.map((x) => x.id));
-  const sets = { table: ids(s.tables), booking: ids(s.bookings), restaurant: ids(s.restaurants), menu: ids(s.menu) };
+  const sets = { table: ids(s.tables), booking: ids(s.bookings), restaurant: ids(s.restaurants), menu: ids(s.menu), user: ids(s.users) };
   const has = Object.fromEntries(Object.entries(sets).map(([k, set]) => [k, (id) => id != null && set.has(id)]));
   const out = {};
   for (const t of TABLES) {
@@ -136,6 +141,9 @@ function fromRows(db) {
       items: items.get(o.id) || [], total: o.total, deliveryFee: o.delivery_fee, name: o.name, phone: o.phone,
       address: o.address, note: o.note, payment: o.payment, status: o.status, createdAt: o.created_at,
     }, 'cancelledAt', o.cancelled_at)),
+    messages: all('SELECT * FROM contact_messages ORDER BY created_at, rowid').map((m) => opt({
+      id: m.id, name: m.name, email: m.email, phone: m.phone, message: m.message, status: m.status, createdAt: m.created_at,
+    }, 'userId', m.user_id)),
     ...(meta.demoSeeded === 'true' ? { demoSeeded: true } : {}),
   };
 }

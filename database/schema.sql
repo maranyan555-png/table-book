@@ -165,3 +165,17 @@ CREATE TABLE IF NOT EXISTS sessions (
   data       TEXT        NOT NULL,                   -- JSON: { userId, exp }
   updated_at VARCHAR(30) NOT NULL
 );
+
+-- ---------------------------------------------------------------- contact form
+-- Messages sent from the "Contact us" page (#/contact); the admin reads them in "Messages"
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id          VARCHAR(40)   PRIMARY KEY,
+  user_id     VARCHAR(40)   REFERENCES users(id) ON DELETE SET NULL,  -- when sent while signed in
+  name        VARCHAR(80)   NOT NULL,
+  email       VARCHAR(120)  NOT NULL,
+  phone       VARCHAR(20)   NOT NULL DEFAULT '',
+  message     VARCHAR(2000) NOT NULL,
+  status      VARCHAR(10)   NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read')),
+  created_at  VARCHAR(30)   NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_contact_messages_created ON contact_messages (created_at);

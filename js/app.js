@@ -17,6 +17,7 @@
     [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
     [/^\/checkout$/, 'checkout', { auth: true }],
     [/^\/order\/([\w-]+)$/, 'order', { auth: true }],
+    [/^\/contact$/, 'contact'],
     [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
   ];
 
@@ -57,6 +58,7 @@
       link('#/', t('nav.restaurants')),
       user ? link('#/me', t('nav.myBookings')) : '',
       TB.cart.count() ? link('#/checkout', t('nav.cart', { n: TB.cart.count() })) : '',
+      link('#/contact', t('nav.contact')),
       user && user.role === 'admin' ? link(ADMIN_HREF, t('nav.admin'), 'data-admin-link') : '',
       user
         ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
@@ -79,8 +81,11 @@
     syncAddress(path);
     renderedAt = location.pathname + location.hash;
     let user = null;
-    try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    let known = false;
+    try { user = await TB.api.me(); known = true; } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
     navUser = user;
+    // The cart follows the account (a guest's cart lives only until the page is refreshed)
+    if (known) TB.cart.setUser(user && user.id);
     renderNav(user);
 
     const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);

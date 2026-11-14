@@ -6,7 +6,7 @@
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'messages', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -39,6 +39,7 @@
       <div class="stats">
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
         ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
+        ${stat(t('admin.stats.newMessages'), s.newMessages, s.newMessages ? 'stat-accent' : '')}
         <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
@@ -496,5 +497,45 @@
     return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, users };
+  // ---------- contact form messages ----------
+  async function messages(ctx, el) {
+    const list = await A().messages();
+    if (!ctx.isCurrent()) return;
+    const S = TB.site || {};
+    const replyHref = (m) => `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(t('admin.messages.replySubject'))}`;
+    el.innerHTML = list.length ? `<div class="table-wrap"><table class="data messages-table">
+      <thead><tr><th>${esc(t('admin.messages.from'))}</th><th>${esc(t('admin.messages.message'))}</th><th>${esc(t('admin.messages.date'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
+      <tbody>${list.map((m) => `<tr class="${m.status === 'new' ? 'msg-new' : ''}">
+        <td><strong>${esc(m.name)}</strong>${m.userId ? ` <span class="muted small">(${esc(t('admin.messages.registered'))})</span>` : ''}
+          <div class="small"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>
+          ${m.phone ? `<div class="small"><a class="muted" href="tel:${esc(m.phone)}">${esc(U.formatPhone(m.phone))}</a></div>` : ''}</td>
+        <td class="msg-text">${esc(m.message)}</td>
+        <td class="nowrap">${esc(fmt.dateTime(m.createdAt))}</td>
+        <td><span class="badge ${m.status === 'new' ? 'badge-confirmed' : 'badge-completed'}">${esc(t('admin.messages.' + m.status))}</span></td>
+        <td class="row-actions">
+          <a class="btn btn-primary btn-sm" href="${replyHref(m)}" data-reply="${esc(m.id)}">${esc(t('admin.messages.reply'))}</a>
+          <button class="btn btn-ghost btn-sm" data-status="${esc(m.id)}" data-v="${m.status === 'new' ? 'read' : 'new'}">${esc(t(m.status === 'new' ? 'admin.messages.markRead' : 'admin.messages.markUnread'))}</button>
+          <button class="btn btn-danger-ghost btn-sm" data-del="${esc(m.id)}" aria-label="${esc(t('common.delete'))}">${ui.icon('trash')}</button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>` : ui.empty('✉', t('admin.messages.empty'), S.email ? S.email : '');
+    const redraw = () => messages(ctx, el);
+    // onclick (not addEventListener): each redraw replaces the handler instead of adding another
+    el.onclick = async (e) => {
+      const st = e.target.closest('[data-status]');
+      const del = e.target.closest('[data-del]');
+      const reply = e.target.closest('[data-reply]');
+      if (reply) { A().setMessageStatus(reply.dataset.reply, 'read').catch(() => {}); return; } // opening a reply marks it read
+      if (st) {
+        try { await A().setMessageStatus(st.dataset.status, st.dataset.v); } catch (err) { ui.showError(err); }
+        redraw();
+      } else if (del) {
+        const ok = await ui.confirmDialog({ title: t('admin.messages.deleteTitle'), text: t('admin.messages.deleteText'), confirm: t('common.delete'), danger: true });
+        if (!ok) return;
+        try { await A().deleteMessage(del.dataset.del); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
+        redraw();
+      }
+    };
+  }
+
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, messages, users };
 })(window.TB);

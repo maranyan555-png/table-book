@@ -595,6 +595,32 @@ table.data .input-sm { min-width: 130px; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* ---------- contact us ---------- */
+.contact-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: start; }
+.contact-info { list-style: none; padding: 0; margin: 24px 0 16px; display: grid; gap: 12px; }
+.contact-info li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.contact-info li > .ic { width: 40px; height: 40px; padding: 10px; flex: none; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.contact-info span { display: block; }
+.contact-info strong { font-weight: 600; word-break: break-word; }
+.contact-info a { color: var(--text); }
+.contact-card { padding: 28px; }
+.contact-card h2 { margin-bottom: 16px; }
+.contact-card textarea { min-height: 140px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.contact-sent { text-align: center; padding: 24px 8px; }
+.contact-sent p { max-width: 380px; margin: 8px auto 20px; }
+@media (max-width: 860px) {
+  .contact-page { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 520px) {
+  .field-row { grid-template-columns: 1fr; gap: 0; }
+  .contact-card { padding: 20px 16px; }
+}
+.messages-table .msg-text { white-space: pre-wrap; max-width: 420px; min-width: 220px; }
+.messages-table tr.msg-new td { background: color-mix(in srgb, var(--primary-soft) 45%, transparent); }
+.footer-link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer-link:hover { color: var(--text); }
+
 </style>
   <script>
     // Apply the saved (or system) theme before first paint to avoid a light flash
@@ -633,6 +659,7 @@ table.data .input-sm { min-width: 130px; }
     <div class="container footer-inner">
       <span>© <span id="year"></span> Table-Book</span>
       <span class="footer-note" data-i18n="footer.note"></span>
+      <a href="#/contact" class="footer-link" data-i18n="footer.contact"></a>
       <label class="lang-select" id="langWrap" hidden>
         <span class="sr-only" data-i18n="footer.language"></span>
         <select id="langSelect"></select>
@@ -771,12 +798,14 @@ TB.i18n.register('hy', {
     logout: 'Ելք',
     menu: 'Մենյու',
     cart: ({ n }) => `Զամբյուղ (${n})`,
+    contact: 'Կապ մեզ հետ',
     themeDark: 'Միացնել մուգ թեման',
     themeLight: 'Միացնել բաց թեման',
   },
   footer: {
     note: 'Սեղանների ամրագրում Հայաստանի սրճարաններում և ռեստորաններում',
     language: 'Լեզու',
+    contact: 'Կապ մեզ հետ',
   },
   common: {
     wait: 'Խնդրում ենք սպասել…',
@@ -1004,6 +1033,24 @@ TB.i18n.register('hy', {
     delivered: 'Առաքված է',
     cancelled: 'Չեղարկված',
   },
+  contact: {
+    title: 'Կապ մեզ հետ',
+    lead: 'Հարց ունե՞ք ամրագրման, առաքման կամ համագործակցության մասին։ Գրեք մեզ, և մենք կպատասխանենք։',
+    phone: 'Հեռախոս',
+    email: 'Էլ․ փոստ',
+    address: 'Հասցե',
+    hours: 'Աշխատանքային ժամեր',
+    formTitle: 'Գրեք մեզ',
+    name: 'Անուն',
+    message: 'Հաղորդագրություն',
+    messagePh: 'Ձեր հարցը կամ առաջարկը…',
+    messageHint: 'Ամրագրման կամ պատվերի մասին հարցի դեպքում նշեք դրա կոդը։',
+    send: 'Ուղարկել',
+    sending: 'Ուղարկում ենք…',
+    sentTitle: 'Հաղորդագրությունն ուղարկված է',
+    sentText: 'Շնորհակալություն։ Կպատասխանենք ձեր էլ․ փոստին որքան հնարավոր է շուտ։',
+    another: 'Ուղարկել ևս մեկը',
+  },
   account: {
     title: 'Իմ ամրագրումները',
     hello: 'Բարև, {name}',
@@ -1017,9 +1064,10 @@ TB.i18n.register('hy', {
   },
   admin: {
     title: 'Ադմինիստրատորի վահանակ',
-    tabs: { overview: 'Ամփոփում', restaurants: 'Ռեստորաններ', tables: 'Սեղաններ', bookings: 'Ամրագրումներ', menu: 'Մենյու', orders: 'Պատվերներ', penalties: 'Տուգանքներ', users: 'Օգտատերեր' },
+    tabs: { overview: 'Ամփոփում', restaurants: 'Ռեստորաններ', tables: 'Սեղաններ', bookings: 'Ամրագրումներ', menu: 'Մենյու', orders: 'Պատվերներ', penalties: 'Տուգանքներ', messages: 'Հաղորդագրություններ', users: 'Օգտատերեր' },
     stats: {
       newOrders: 'Նոր պատվերներ',
+      newMessages: 'Նոր հաղորդագրություններ',
       unpaidPenalties: 'Չվճարված տուգանքներ',
       todayBookings: 'Այսօրվա ամրագրումներ',
       todayGuests: 'Այսօրվա հյուրեր',
@@ -1122,6 +1170,21 @@ TB.i18n.register('hy', {
       empty: 'Տուգանքներ չկան',
       feeShort: 'տուգանք՝ {v}',
     },
+    messages: {
+      empty: 'Հաղորդագրություններ չկան',
+      from: 'Ումից',
+      message: 'Հաղորդագրություն',
+      date: 'Ամսաթիվ',
+      new: 'Նոր',
+      read: 'Կարդացված',
+      markRead: 'Կարդացված է',
+      markUnread: 'Նշել որպես նոր',
+      reply: 'Պատասխանել',
+      replySubject: 'Ձեր հաղորդագրությունը Table-Book-ին',
+      registered: 'գրանցված օգտատեր',
+      deleteTitle: 'Ջնջե՞լ հաղորդագրությունը',
+      deleteText: 'Հաղորդագրությունը կջնջվի։ Հետ բերել հնարավոր չէ։',
+    },
     orders: {
       count: ({ n }) => `Պատվերներ՝ ${n}`,
       search: 'Կոդ, անուն, հեռախոս կամ հասցե',
@@ -1136,6 +1199,7 @@ TB.i18n.register('hy', {
     required: 'Պարտադիր դաշտ',
     name_short: 'Մուտքագրեք առնվազն 2 նիշ',
     email_invalid: 'Սխալ էլ․ փոստի հասցե',
+    message_short: 'Հաղորդագրությունը պետք է լինի առնվազն 10 նիշ',
     email_taken: 'Այս էլ․ փոստով հաշիվ արդեն կա',
     phone_invalid: 'Մուտքագրեք հայկական համար՝ +374 XX XXX XXX',
     password_short: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ',
@@ -1152,6 +1216,7 @@ TB.i18n.register('hy', {
     label_taken: 'Այս համարով սեղան արդեն կա',
   },
   errors: {
+    too_many_messages: 'Դուք արդեն ուղարկել եք մի քանի հաղորդագրություն։ Փորձեք մեկ ժամից կամ զանգահարեք մեզ։',
     cart_empty: 'Զամբյուղը դատարկ է',
     unpaid_penalty: 'Դուք ունեք չվճարված տուգանք։ Նոր ամրագրում հնարավոր է այն վճարելուց հետո։',
     qty_invalid: 'Չափազանց մեծ քանակ',
@@ -1282,6 +1347,20 @@ TB.i18n.register('hy', {
   };
   TB.esc = esc;
 })(window.TB);
+
+</script>
+  <script>/* js/site.js */
+'use strict';
+// Public details of the site, shown on the "Contact us" page (#/contact).
+// PLACEHOLDERS: replace them with your real phone, e-mail, address and hours.
+// Leave a value empty ('') to hide that line.
+TB.site = {
+  phone: '+37410000000',          // +374XXXXXXXX
+  email: 'info@example.com',
+  address: 'Երևան, Հայաստան',
+  hours: 'Երկուշաբթի–կիրակի, 10:00–22:00',
+  replyTime: 'Պատասխանում ենք մեկ աշխատանքային օրվա ընթացքում։',
+};
 
 </script>
   <script>/* js/remote.js */
@@ -1491,6 +1570,7 @@ TB.i18n.register('hy', {
     users: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.6c2 .7 3.2 2.5 3.5 5.4"/></svg>',
     calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     phone: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
     table: '<svg viewBox="0 0 24 24"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg>',
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     wallet: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></svg>',
@@ -1608,25 +1688,43 @@ TB.i18n.register('hy', {
 </script>
   <script>/* js/cart.js */
 'use strict';
-// Delivery cart: dishes from ONE restaurant, kept in this browser until the order is placed.
+// Delivery cart: dishes from ONE restaurant, until the order is placed.
 // Stores only ids and quantities; the API re-reads names and prices when the order is created.
+//  - Guest (not signed in): kept only in this page's memory, so a page refresh empties it.
+//  - Signed-in user: kept in this browser per account (localStorage), so it survives a refresh and
+//    one account never sees another's cart. A guest's cart moves to the account on sign-in;
+//    signing out empties it. app.js calls setUser() whenever it learns who is signed in.
 (function (TB) {
-  const KEY = 'tablebook.cart';
+  const PREFIX = 'tablebook.cart.';
+  const empty = () => ({ restaurantId: null, items: {} });
   const listeners = new Set();
+  let userId = null;
+  let guest = empty();
+
+  // Carts saved before they were per account
+  try { localStorage.removeItem('tablebook.cart'); } catch { /* ignore */ }
+
+  const valid = (c) => c && c.restaurantId && c.items && typeof c.items === 'object';
+  const hasItems = (c) => valid(c) && Object.keys(c.items).length > 0;
 
   function read() {
+    if (!userId) return JSON.parse(JSON.stringify(guest));
     try {
-      const c = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (c && c.restaurantId && c.items && typeof c.items === 'object') return c;
+      const c = JSON.parse(localStorage.getItem(PREFIX + userId) || 'null');
+      if (valid(c)) return c;
     } catch { /* ignore */ }
-    return { restaurantId: null, items: {} };
+    return empty();
   }
+  function notify() { listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); }
   function write(c) {
-    try {
-      if (c.restaurantId && Object.keys(c.items).length) localStorage.setItem(KEY, JSON.stringify(c));
-      else localStorage.removeItem(KEY);
-    } catch { /* storage unavailable */ }
-    listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    if (!userId) guest = hasItems(c) ? c : empty();
+    else {
+      try {
+        if (hasItems(c)) localStorage.setItem(PREFIX + userId, JSON.stringify(c));
+        else localStorage.removeItem(PREFIX + userId);
+      } catch { /* storage unavailable */ }
+    }
+    notify();
   }
 
   const get = () => read();
@@ -1643,13 +1741,24 @@ TB.i18n.register('hy', {
     return true;
   }
 
-  function clear() { write({ restaurantId: null, items: {} }); }
+  function clear() { write(empty()); }
   function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-  // Cart changed in another tab
-  window.addEventListener('storage', (e) => { if (e.key === KEY) listeners.forEach((fn) => fn()); });
+  // Who is signed in (user id, or null for a guest)
+  function setUser(id) {
+    id = id || null;
+    if (id === userId) return;
+    const carried = !userId && hasItems(guest) ? guest : null; // guest → signing in: keep what was picked
+    userId = id;
+    guest = empty();
+    if (userId && carried && !hasItems(read())) write(carried);
+    else notify();
+  }
 
-  TB.cart = { get, count, setQty, clear, subscribe };
+  // Cart changed in another tab of the same account
+  window.addEventListener('storage', (e) => { if (userId && e.key === PREFIX + userId) notify(); });
+
+  TB.cart = { get, count, setQty, clear, subscribe, setUser };
 })(window.TB);
 
 </script>
@@ -2407,7 +2516,7 @@ TB.i18n.register('hy', {
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'messages', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -2440,6 +2549,7 @@ TB.i18n.register('hy', {
       <div class="stats">
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
         ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
+        ${stat(t('admin.stats.newMessages'), s.newMessages, s.newMessages ? 'stat-accent' : '')}
         <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
@@ -2897,7 +3007,47 @@ TB.i18n.register('hy', {
     return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, users };
+  // ---------- contact form messages ----------
+  async function messages(ctx, el) {
+    const list = await A().messages();
+    if (!ctx.isCurrent()) return;
+    const S = TB.site || {};
+    const replyHref = (m) => `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(t('admin.messages.replySubject'))}`;
+    el.innerHTML = list.length ? `<div class="table-wrap"><table class="data messages-table">
+      <thead><tr><th>${esc(t('admin.messages.from'))}</th><th>${esc(t('admin.messages.message'))}</th><th>${esc(t('admin.messages.date'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
+      <tbody>${list.map((m) => `<tr class="${m.status === 'new' ? 'msg-new' : ''}">
+        <td><strong>${esc(m.name)}</strong>${m.userId ? ` <span class="muted small">(${esc(t('admin.messages.registered'))})</span>` : ''}
+          <div class="small"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></div>
+          ${m.phone ? `<div class="small"><a class="muted" href="tel:${esc(m.phone)}">${esc(U.formatPhone(m.phone))}</a></div>` : ''}</td>
+        <td class="msg-text">${esc(m.message)}</td>
+        <td class="nowrap">${esc(fmt.dateTime(m.createdAt))}</td>
+        <td><span class="badge ${m.status === 'new' ? 'badge-confirmed' : 'badge-completed'}">${esc(t('admin.messages.' + m.status))}</span></td>
+        <td class="row-actions">
+          <a class="btn btn-primary btn-sm" href="${replyHref(m)}" data-reply="${esc(m.id)}">${esc(t('admin.messages.reply'))}</a>
+          <button class="btn btn-ghost btn-sm" data-status="${esc(m.id)}" data-v="${m.status === 'new' ? 'read' : 'new'}">${esc(t(m.status === 'new' ? 'admin.messages.markRead' : 'admin.messages.markUnread'))}</button>
+          <button class="btn btn-danger-ghost btn-sm" data-del="${esc(m.id)}" aria-label="${esc(t('common.delete'))}">${ui.icon('trash')}</button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>` : ui.empty('✉', t('admin.messages.empty'), S.email ? S.email : '');
+    const redraw = () => messages(ctx, el);
+    // onclick (not addEventListener): each redraw replaces the handler instead of adding another
+    el.onclick = async (e) => {
+      const st = e.target.closest('[data-status]');
+      const del = e.target.closest('[data-del]');
+      const reply = e.target.closest('[data-reply]');
+      if (reply) { A().setMessageStatus(reply.dataset.reply, 'read').catch(() => {}); return; } // opening a reply marks it read
+      if (st) {
+        try { await A().setMessageStatus(st.dataset.status, st.dataset.v); } catch (err) { ui.showError(err); }
+        redraw();
+      } else if (del) {
+        const ok = await ui.confirmDialog({ title: t('admin.messages.deleteTitle'), text: t('admin.messages.deleteText'), confirm: t('common.delete'), danger: true });
+        if (!ok) return;
+        try { await A().deleteMessage(del.dataset.del); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
+        redraw();
+      }
+    };
+  }
+
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, messages, users };
 })(window.TB);
 
 </script>
@@ -3198,6 +3348,85 @@ TB.i18n.register('hy', {
 })(window.TB);
 
 </script>
+  <script>/* js/views/contact.js */
+'use strict';
+// "Contact us" page: the site's contact details (js/site.js) and a message form (api.sendMessage).
+(function (TB) {
+  const { esc, t, ui } = TB;
+  const U = TB.util;
+  TB.views = TB.views || {};
+
+  TB.views.contact = async (ctx) => {
+    const S = TB.site || {};
+    const user = ctx.user;
+    const info = [
+      S.phone && ['phone', t('contact.phone'), `<a href="tel:${esc(S.phone)}">${esc(U.formatPhone(S.phone))}</a>`],
+      S.email && ['mail', t('contact.email'), `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>`],
+      S.address && ['pin', t('contact.address'), esc(S.address)],
+      S.hours && ['clock', t('contact.hours'), esc(S.hours)],
+    ].filter(Boolean);
+
+    ctx.main.innerHTML = `
+      <div class="container section contact-page">
+        <div class="contact-intro">
+          <h1>${esc(t('contact.title'))}</h1>
+          <p class="lead">${esc(t('contact.lead'))}</p>
+          <ul class="contact-info">
+            ${info.map(([icon, label, value]) => `<li>${ui.icon(icon)}<div><span class="muted small">${esc(label)}</span><strong>${value}</strong></div></li>`).join('')}
+          </ul>
+          ${S.replyTime ? `<p class="muted small">${esc(S.replyTime)}</p>` : ''}
+        </div>
+        <div class="card contact-card" id="contactBox"></div>
+      </div>`;
+
+    const box = document.getElementById('contactBox');
+
+    function showForm(values = {}) {
+      box.innerHTML = `
+        <h2>${esc(t('contact.formTitle'))}</h2>
+        <form id="contactForm" novalidate>
+          <div class="field"><label class="label" for="cName">${esc(t('contact.name'))}</label>
+            <input class="input" id="cName" name="name" autocomplete="name" maxlength="80" required value="${esc(values.name || (user ? user.name : ''))}"></div>
+          <div class="field-row">
+            <div class="field"><label class="label" for="cEmail">${esc(t('contact.email'))}</label>
+              <input class="input" id="cEmail" name="email" type="email" autocomplete="email" maxlength="120" required value="${esc(values.email || (user ? user.email : ''))}"></div>
+            <div class="field"><label class="label" for="cPhone">${esc(t('contact.phone'))}</label>
+              <input class="input" id="cPhone" name="phone" type="tel" autocomplete="tel" placeholder="+374 XX XXX XXX" value="${esc(values.phone || (user && user.phone ? U.formatPhone(user.phone) : ''))}">
+              <small class="hint">${esc(t('common.optional'))}</small></div>
+          </div>
+          <div class="field"><label class="label" for="cMsg">${esc(t('contact.message'))}</label>
+            <textarea class="input" id="cMsg" name="message" rows="6" maxlength="2000" required placeholder="${esc(t('contact.messagePh'))}">${esc(values.message || '')}</textarea>
+            <small class="hint">${esc(t('contact.messageHint'))}</small></div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg">${esc(t('contact.send'))}</button>
+        </form>`;
+      const form = document.getElementById('contactForm');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        ui.clearErrors(form);
+        const data = U.formData(form);
+        try {
+          await ui.busy(form.querySelector('[type=submit]'), () => TB.api.sendMessage(data), t('contact.sending'));
+          showSent();
+        } catch (err) { ui.showError(err, form); }
+      });
+    }
+
+    function showSent() {
+      box.innerHTML = `
+        <div class="contact-sent">
+          <div class="confirm-icon">${ui.icons.check}</div>
+          <h2>${esc(t('contact.sentTitle'))}</h2>
+          <p class="muted">${esc(t('contact.sentText'))}</p>
+          <button type="button" class="btn btn-ghost" id="sendAnother">${esc(t('contact.another'))}</button>
+        </div>`;
+      document.getElementById('sendAnother').addEventListener('click', () => showForm());
+    }
+
+    showForm();
+  };
+})(window.TB);
+
+</script>
   <script>/* js/app.js */
 'use strict';
 // Hash router, navigation and app bootstrap.
@@ -3218,6 +3447,7 @@ TB.i18n.register('hy', {
     [/^\/booking\/([\w-]+)$/, 'booking', { auth: true }],
     [/^\/checkout$/, 'checkout', { auth: true }],
     [/^\/order\/([\w-]+)$/, 'order', { auth: true }],
+    [/^\/contact$/, 'contact'],
     [/^\/admin(?:\/(\w+))?(?:\/([\w-]+))?$/, 'admin', { admin: true }],
   ];
 
@@ -3258,6 +3488,7 @@ TB.i18n.register('hy', {
       link('#/', t('nav.restaurants')),
       user ? link('#/me', t('nav.myBookings')) : '',
       TB.cart.count() ? link('#/checkout', t('nav.cart', { n: TB.cart.count() })) : '',
+      link('#/contact', t('nav.contact')),
       user && user.role === 'admin' ? link(ADMIN_HREF, t('nav.admin'), 'data-admin-link') : '',
       user
         ? `<span class="nav-user" title="${esc(user.email)}"><span class="avatar">${esc(Array.from(user.name)[0] || '?')}</span><span class="nav-user-name">${esc(user.name)}</span></span>
@@ -3280,8 +3511,11 @@ TB.i18n.register('hy', {
     syncAddress(path);
     renderedAt = location.pathname + location.hash;
     let user = null;
-    try { user = await TB.api.me(); } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
+    let known = false;
+    try { user = await TB.api.me(); known = true; } catch (e) { TB.ui.toast(TB.ui.errorText(e), 'error'); }
     navUser = user;
+    // The cart follows the account (a guest's cart lives only until the page is refreshed)
+    if (known) TB.cart.setUser(user && user.id);
     renderNav(user);
 
     const match = ROUTES.map(([re, name, opts]) => ({ m: path.match(re), name, opts: opts || {} })).find((r) => r.m);

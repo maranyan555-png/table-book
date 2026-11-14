@@ -1,23 +1,41 @@
 'use strict';
-// Delivery cart: dishes from ONE restaurant, kept in this browser until the order is placed.
+// Delivery cart: dishes from ONE restaurant, until the order is placed.
 // Stores only ids and quantities; the API re-reads names and prices when the order is created.
+//  - Guest (not signed in): kept only in this page's memory, so a page refresh empties it.
+//  - Signed-in user: kept in this browser per account (localStorage), so it survives a refresh and
+//    one account never sees another's cart. A guest's cart moves to the account on sign-in;
+//    signing out empties it. app.js calls setUser() whenever it learns who is signed in.
 (function (TB) {
-  const KEY = 'tablebook.cart';
+  const PREFIX = 'tablebook.cart.';
+  const empty = () => ({ restaurantId: null, items: {} });
   const listeners = new Set();
+  let userId = null;
+  let guest = empty();
+
+  // Carts saved before they were per account
+  try { localStorage.removeItem('tablebook.cart'); } catch { /* ignore */ }
+
+  const valid = (c) => c && c.restaurantId && c.items && typeof c.items === 'object';
+  const hasItems = (c) => valid(c) && Object.keys(c.items).length > 0;
 
   function read() {
+    if (!userId) return JSON.parse(JSON.stringify(guest));
     try {
-      const c = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (c && c.restaurantId && c.items && typeof c.items === 'object') return c;
+      const c = JSON.parse(localStorage.getItem(PREFIX + userId) || 'null');
+      if (valid(c)) return c;
     } catch { /* ignore */ }
-    return { restaurantId: null, items: {} };
+    return empty();
   }
+  function notify() { listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); }
   function write(c) {
-    try {
-      if (c.restaurantId && Object.keys(c.items).length) localStorage.setItem(KEY, JSON.stringify(c));
-      else localStorage.removeItem(KEY);
-    } catch { /* storage unavailable */ }
-    listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
+    if (!userId) guest = hasItems(c) ? c : empty();
+    else {
+      try {
+        if (hasItems(c)) localStorage.setItem(PREFIX + userId, JSON.stringify(c));
+        else localStorage.removeItem(PREFIX + userId);
+      } catch { /* storage unavailable */ }
+    }
+    notify();
   }
 
   const get = () => read();
@@ -34,11 +52,22 @@
     return true;
   }
 
-  function clear() { write({ restaurantId: null, items: {} }); }
+  function clear() { write(empty()); }
   function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
-  // Cart changed in another tab
-  window.addEventListener('storage', (e) => { if (e.key === KEY) listeners.forEach((fn) => fn()); });
+  // Who is signed in (user id, or null for a guest)
+  function setUser(id) {
+    id = id || null;
+    if (id === userId) return;
+    const carried = !userId && hasItems(guest) ? guest : null; // guest → signing in: keep what was picked
+    userId = id;
+    guest = empty();
+    if (userId && carried && !hasItems(read())) write(carried);
+    else notify();
+  }
 
-  TB.cart = { get, count, setQty, clear, subscribe };
+  // Cart changed in another tab of the same account
+  window.addEventListener('storage', (e) => { if (userId && e.key === PREFIX + userId) notify(); });
+
+  TB.cart = { get, count, setQty, clear, subscribe, setUser };
 })(window.TB);

@@ -392,6 +392,33 @@
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
+  // ---------- contact form ----------
+  const MESSAGE_LIMIT = 3; // per e-mail address per hour, against flooding
+  const messagesOf = (s) => s.messages || [];
+
+  async function sendMessage(input) {
+    const name = str(input.name, 80);
+    const email = str(input.email, 120).toLowerCase();
+    const phoneRaw = str(input.phone, 30);
+    const phone = phoneRaw ? U.normalizePhone(phoneRaw) : '';
+    const message = str(input.message, 2000);
+    if (name.length < 2) fail('validation', { field: 'name', msg: 'name_short' });
+    if (!U.isEmail(email)) fail('validation', { field: 'email', msg: 'email_invalid' });
+    if (phoneRaw && !U.isPhone(phone)) fail('validation', { field: 'phone', msg: 'phone_invalid' });
+    if (message.length < 10) fail('validation', { field: 'message', msg: 'message_short' });
+    return db.transact((s) => {
+      s.messages = messagesOf(s);
+      const hourAgo = new Date(Date.now() - 3600000).toISOString();
+      if (s.messages.filter((m) => m.email === email && m.createdAt > hourAgo).length >= MESSAGE_LIMIT) fail('too_many_messages');
+      const u = currentUserRaw(s);
+      s.messages.push({
+        id: U.randomId('c'), ...(u ? { userId: u.id } : {}), name, email, phone, message,
+        status: 'new', createdAt: new Date().toISOString(),
+      });
+      return true;
+    });
+  }
+
   // ---------- delivery ----------
   function orderView(s, o) {
     const r = s.restaurants.find((x) => x.id === o.restaurantId);
@@ -495,9 +522,37 @@
         upcoming: upcoming.length,
         cancelled: s.bookings.filter((b) => b.status === 'cancelled').length,
         newOrders: s.orders.filter((o) => o.status === 'new').length,
+        newMessages: messagesOf(s).filter((m) => m.status === 'new').length,
         unpaidPenalties: s.penalties.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0),
         next: upcoming.map((b) => bookingView(s, b)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6),
       };
+    },
+
+    // ----- contact form messages -----
+    async messages() {
+      const s = db.get();
+      requireAdmin(s);
+      return messagesOf(s).map(clone).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    async setMessageStatus(id, status) {
+      if (!['new', 'read'].includes(status)) fail('validation', { field: 'status', msg: 'required' });
+      return db.transact((s) => {
+        requireAdmin(s);
+        const m = messagesOf(s).find((x) => x.id === id);
+        if (!m) fail('not_found');
+        m.status = status;
+        return clone(m);
+      });
+    },
+
+    async deleteMessage(id) {
+      return db.transact((s) => {
+        requireAdmin(s);
+        if (!messagesOf(s).some((m) => m.id === id)) fail('not_found');
+        s.messages = messagesOf(s).filter((m) => m.id !== id);
+        return true;
+      });
     },
 
     async restaurants() {
@@ -794,6 +849,7 @@
     slots, tablesAt,
     createBooking, myBookings, getBooking, cancelBooking, myPenalties,
     menu, createOrder, myOrders, getOrder, cancelOrder,
+    sendMessage,
     admin,
   };
 })(window.TB);

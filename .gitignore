@@ -11,3 +11,5 @@ database/*.db
 database/*.db-wal
 database/*.db-shm
 database/*.db-journal
+# Text copy of the database: holds users' password hashes, so it stays out of git
+database/data.sql

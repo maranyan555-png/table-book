@@ -4,41 +4,63 @@
 //   POST /api/call   { fn: 'createBooking' | 'admin.users' | …, args: [...] } → { ok, data } | { error: { code, extra } }
 //   GET  /api/meta   constants the pages need (cities, cuisines, statuses, …)
 //   GET  /api/events live updates (Server-Sent Events): "change" whenever data changes
-// Who is calling comes from an HttpOnly cookie, never from the request body.
+// Authentication: a JWT (HS256, server/jwt.js). Login / registration return it in the response
+// ({ ok, data, token, expiresAt }); every client — the browser (js/remote.js keeps it in localStorage),
+// Postman, apps — sends it back as "Authorization: Bearer <token>". It is never a cookie and never
+// taken from the request body.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 const Store = require('./store');
+const jwt = require('./jwt');
 
 const ROOT = path.join(__dirname, '..');
-const COOKIE = 'tb_sid';
-const SESSION_DAYS = 14;              // same as js/api.js
+const OLD_TOKEN_COOKIE = 'tb_token';  // where an earlier version kept the JWT: deleted when seen
+const CLIENT_COOKIE = 'tb_cid';      // anonymous client id: keeps a registration in progress (no login)
+const SESSION_DAYS = 14;              // token lifetime, same as js/api.js
 const MAX_BODY = 4 * 1024 * 1024;     // venue images are sent as data: URLs (≤ 2 MB)
+
+// The signing key: JWT_SECRET from the environment, else a random key kept next to the database
+// (created on first start, git-ignored). Changing it signs everyone out.
+function loadSecret(dbFile) {
+  if (process.env.JWT_SECRET) {
+    if (process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
+    return process.env.JWT_SECRET;
+  }
+  const file = path.join(path.dirname(dbFile), 'jwt-secret.key');
+  try { const s = fs.readFileSync(file, 'utf8').trim(); if (s.length >= 32) return s; } catch { /* create it */ }
+  const s = crypto.randomBytes(48).toString('base64url');
+  fs.writeFileSync(file, s + '\n', { mode: 0o600 });
+  return s;
+}
 
 function create({ dbFile } = {}) {
   const store = Store.open(dbFile);
+  const secret = loadSecret(store.file);
+  // Rows in "sessions" are now revoked token ids (signed out before they expire)
   store.sessions.prune(SESSION_DAYS + 1);
 
   // ---------- per-request browser storage ----------
   // js/api.js keeps the login in localStorage and the pending registration in sessionStorage.
-  // On the server both belong to the calling browser: AsyncLocalStorage gives each request its own,
-  // also across the awaits inside api.js.
+  // On the server both belong to the calling client: AsyncLocalStorage gives each request its own,
+  // also across the awaits inside api.js. The login comes from the request's JWT; when api.js
+  // starts or ends a session, the request records it and a token is issued / revoked afterwards.
   const als = new AsyncLocalStorage();
-  const pending = new Map(); // sid → { value, at }: unconfirmed registrations (short-lived, memory only)
+  const pending = new Map(); // client id → { value, at }: unconfirmed registrations (short-lived, memory only)
   const SESSION_KEY = 'tablebook.session';
   const PENDING_KEY = 'tablebook.pendingRegistration';
-  const req = () => als.getStore() || { sid: null };
+  const req = () => als.getStore() || { cid: null, session: null };
   const localStorageShim = {
-    getItem(k) { const { sid } = req(); return k === SESSION_KEY && sid ? store.sessions.get(sid) : null; },
-    setItem(k, v) { const r = req(); if (k === SESSION_KEY && r.sid) { store.sessions.set(r.sid, String(v)); r.touched = true; } },
-    removeItem(k) { const { sid } = req(); if (k === SESSION_KEY && sid) store.sessions.del(sid); },
+    getItem(k) { return k === SESSION_KEY ? req().session : null; },
+    setItem(k, v) { const r = req(); if (k === SESSION_KEY && r.cid !== null) { r.session = String(v); r.signedIn = JSON.parse(v); r.signedOut = false; } },
+    removeItem(k) { const r = req(); if (k === SESSION_KEY) { r.session = null; r.signedIn = null; r.signedOut = true; } },
   };
   const sessionStorageShim = {
-    getItem(k) { const { sid } = req(); const p = k === PENDING_KEY && sid && pending.get(sid); return p ? p.value : null; },
-    setItem(k, v) { const { sid } = req(); if (k === PENDING_KEY && sid) pending.set(sid, { value: String(v), at: Date.now() }); },
-    removeItem(k) { const { sid } = req(); if (k === PENDING_KEY && sid) pending.delete(sid); },
+    getItem(k) { const { cid } = req(); const p = k === PENDING_KEY && cid && pending.get(cid); return p ? p.value : null; },
+    setItem(k, v) { const { cid } = req(); if (k === PENDING_KEY && cid) pending.set(cid, { value: String(v), at: Date.now() }); },
+    removeItem(k) { const { cid } = req(); if (k === PENDING_KEY && cid) pending.delete(cid); },
   };
   setInterval(() => { for (const [k, p] of pending) if (Date.now() - p.at > 30 * 6e4) pending.delete(k); }, 6e4).unref();
 
@@ -143,11 +165,21 @@ function create({ dbFile } = {}) {
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
     res.end(JSON.stringify(body));
   };
-  const cookieSid = (req_) => {
-    const m = /(?:^|;\s*)tb_sid=([A-Za-z0-9_-]{20,64})/.exec(req_.headers.cookie || '');
+  const cookie = (r, name) => {
+    const m = new RegExp(`(?:^|;\\s*)${name}=([A-Za-z0-9._-]{20,2048})`).exec(r.headers.cookie || '');
     return m ? m[1] : null;
   };
-  const sidCookie = (sid) => `${COOKIE}=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}`;
+  const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+
+  // The caller's valid token, from "Authorization: Bearer …" only
+  function readToken(r) {
+    const auth = /^Bearer\s+(\S+)$/i.exec(r.headers.authorization || '');
+    const payload = auth && jwt.verify(auth[1], secret);
+    if (!payload) return null;
+    if (store.sessions.get('revoked:' + payload.jti)) return null; // signed out
+    return payload;
+  }
+  const revoke = (payload) => store.sessions.set('revoked:' + payload.jti, JSON.stringify({ exp: payload.exp }));
 
   function readBody(r) {
     return new Promise((ok, bad) => {
@@ -194,24 +226,34 @@ function create({ dbFile } = {}) {
       if (!fn) { json(res, 404, { error: { code: 'not_found' } }); return true; }
       const args = Array.isArray(body.args) ? body.args : [];
 
-      let sid = cookieSid(r);
-      const newSid = !sid;
-      if (newSid) sid = crypto.randomBytes(24).toString('base64url');
-      const ctx = { sid, touched: false };
-      const headers = newSid ? { 'Set-Cookie': sidCookie(sid) } : {};
+      const auth = readToken(r);
+      let cid = cookie(r, CLIENT_COOKIE);
+      const cookies = [];
+      if (!cid) { cid = crypto.randomBytes(24).toString('base64url'); cookies.push(setCookie(CLIENT_COOKIE, cid, 86400)); }
+      if (cookie(r, OLD_TOKEN_COOKIE)) cookies.push(setCookie(OLD_TOKEN_COOKIE, '', 0));
+      const ctx = {
+        cid,
+        session: auth ? JSON.stringify({ userId: auth.sub, exp: auth.exp * 1000 }) : null,
+        signedIn: null,
+        signedOut: false,
+      };
+      const out = {};
       try {
         const data = await als.run(ctx, () => fn(...args));
-        // A new login gets a fresh cookie id, so an id known before login can't be reused
-        if (ctx.touched && !newSid) {
-          const fresh = crypto.randomBytes(24).toString('base64url');
-          const v = store.sessions.get(sid);
-          store.sessions.del(sid);
-          if (v) store.sessions.set(fresh, v);
-          const p = pending.get(sid); if (p) { pending.delete(sid); pending.set(fresh, p); }
-          headers['Set-Cookie'] = sidCookie(fresh);
+        if (ctx.signedIn) {
+          // login / confirmed registration: a new token (an old one of this client is retired)
+          if (auth) revoke(auth);
+          const ttl = Math.max(60, Math.floor((ctx.signedIn.exp - Date.now()) / 1000));
+          const { token, payload } = jwt.sign({ sub: ctx.signedIn.userId }, secret, ttl);
+          out.token = token;
+          out.expiresAt = new Date(payload.exp * 1000).toISOString();
+        } else if (ctx.signedOut) {
+          // logout (or an account that may no longer be used): the token stops working now
+          if (auth) revoke(auth);
         }
-        json(res, 200, { ok: true, data: data === undefined ? null : data }, headers);
+        json(res, 200, { ok: true, data: data === undefined ? null : data, ...out }, cookies.length ? { 'Set-Cookie': cookies } : {});
       } catch (e) {
+        const headers = cookies.length ? { 'Set-Cookie': cookies } : {};
         if (e instanceof AppError) json(res, 200, { error: { code: e.code, extra: e.extra } }, headers);
         else { console.error(e); json(res, 500, { error: { code: 'unknown' } }, headers); }
       }

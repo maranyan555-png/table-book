@@ -13,3 +13,5 @@ database/*.db-shm
 database/*.db-journal
 # Text copy of the database: holds users' password hashes, so it stays out of git
 database/data.sql
+# JWT signing key (created by the server on first start): never commit
+database/*.key

@@ -27,9 +27,31 @@ npm start
 Բոլոր տվյալները (օգտատերեր, վայրեր, սեղաններ, ամրագրումներ, տուգանքներ, մենյու, պատվերներ) պահվում են սերվերում՝ **`database/table-book.db`** SQLite ֆայլում։ Սերվերն այն ստեղծում է առաջին գործարկման ժամանակ (փորձնական 8 վայրով և ադմինի հաշվով), եթե ֆայլը չկա։ Ֆայլը կարելի է բացել [DB Browser for SQLite](https://sqlitebrowser.org/)-ով։ Պահուստային պատճեն՝ պատճենեք ֆայլը, երբ սերվերը կանգնեցված է։
 
 - Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ բրաուզերը նրանց կանչում է `js/remote.js`-ով (`POST /api/call`)։ Էջերը օգտագործում են նույն `TB.api`-ն, ինչ առաջ։
-- Մուտքը պահվում է HttpOnly cookie-ով (`tb_sid`). գաղտնաբառի hash-երը և `js/config.js`-ը բրաուզեր չեն հասնում։
+- Գաղտնաբառի hash-երը և `js/config.js`-ը բրաուզեր չեն հասնում։
 - Փոփոխությունները (ամրագրում, պատվեր) բոլոր բաց էջերում երևում են անմիջապես (`GET /api/events`)։
 - Այլ ֆայլով գործարկել (օր.՝ թեստերի համար)՝ `node server.js --db=path/to/test.db`։
+
+### Մուտք. JWT
+
+Մուտքը **JWT**-ով է (HS256, `server/jwt.js`, 14 օր)։
+
+- `login`-ը և `confirmRegistration`-ը պատասխանում վերադարձնում են token-ը. `{ "ok": true, "data": {…}, "token": "eyJ…", "expiresAt": "…" }`։
+- Token-ը **cookie-ով չի պահվում և չի ընդունվում**. սերվերը այն կարդում է միայն `Authorization: Bearer <token>` վերնագրից։
+- **Բրաուզերը** (`js/remote.js`) token-ը պահում է **localStorage**-ում (`tablebook.token`) և ուղարկում ամեն հարցման հետ։ `logout`-ի ժամանակ, ինչպես նաև եթե սերվերն այլևս չի ընդունում այն (ժամկետանց, արգելափակված հաշիվ), token-ը ջնջվում է։
+- **Postman / այլ ծրագրեր**՝ նույն վերնագիրը (Postman-ում՝ Authorization → Bearer Token)։
+- `logout`-ը token-ը անվավեր է դարձնում անմիջապես (նաև մինչև ժամկետի ավարտը)։
+- Ուշադրություն. localStorage-ը JavaScript-ի համար հասանելի է, ուստի XSS-ի դեպքում token-ը կարող է գողացվել։ Էջերը բոլոր տվյալները ցույց են տալիս escape արված (`TB.esc`). պահեք այդ կանոնը։
+- Ստորագրման բանալին՝ `JWT_SECRET` միջավայրի փոփոխականը (առնվազն 32 նիշ), իսկ եթե այն չկա՝ `database/jwt-secret.key` ֆայլը, որը սերվերը ստեղծում է ինքը (git-ում չէ)։ Բանալին փոխելով բոլորը դուրս են գալիս հաշիվներից։
+- Գրանցումը (կոդով հաստատումը) կապված է `tb_cid` cookie-ին, ուստի `register`-ը և `confirmRegistration`-ը պետք է ուղարկվեն նույն կլիենտից (Postman-ը cookie-ները պահում է ինքը)։
+
+Postman-ում token-ը ավտոմատ պահելու համար՝ login հարցման **Scripts → Post-response**․
+
+```js
+const t = pm.response.json().token;
+if (t) pm.collectionVariables.set('token', t);
+```
+
+Եվ մյուս հարցումներում՝ Authorization → Bearer Token → `{{token}}`։
 
 ### Տվյալները մի համակարգչից մյուսը (git-ով)
 
@@ -74,6 +96,7 @@ js/app.js             — router և նավիգացիա
 server.js             — Node.js սերվեր (npm start)՝ կայքը + API
 server/app.js         — API. js/api.js-ը սերվերում, մուտքի cookie, /api/call, /api/meta, /api/events
 server/store.js       — SQLite պահոց (database/table-book.db)
+server/jwt.js         — JWT (HS256). ստորագրում և ստուգում
 scripts/build.js      — ամեն ինչ մեկ ֆայլում՝ dist/table-book.html (npm run build)
 scripts/set-admin-password.js — ադմինի մուտքանուն/գաղտնաբառ (npm run set-admin)
 scripts/make-seed-sql.js — database/seed.sql-ը js/seed.js-ից (npm run seed-sql)

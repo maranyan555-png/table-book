@@ -5,8 +5,9 @@
 //   GET  /api/meta   constants the pages need (cities, cuisines, statuses, …)
 //   GET  /api/events live updates (Server-Sent Events): "change" whenever data changes
 // Authentication: a JWT (HS256, server/jwt.js). Login / registration return it in the response
-// ({ ok, data, token, expiresAt }) and also set it as an HttpOnly cookie for the browser. API clients
-// (Postman, apps) send it as "Authorization: Bearer <token>". Never taken from the request body.
+// ({ ok, data, token, expiresAt }); every client — the browser (js/remote.js keeps it in localStorage),
+// Postman, apps — sends it back as "Authorization: Bearer <token>". It is never a cookie and never
+// taken from the request body.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -16,8 +17,8 @@ const Store = require('./store');
 const jwt = require('./jwt');
 
 const ROOT = path.join(__dirname, '..');
-const TOKEN_COOKIE = 'tb_token';      // the JWT, for the browser
-const CLIENT_COOKIE = 'tb_cid';       // anonymous client id: keeps a registration in progress (no login)
+const OLD_TOKEN_COOKIE = 'tb_token';  // where an earlier version kept the JWT: deleted when seen
+const CLIENT_COOKIE = 'tb_cid';      // anonymous client id: keeps a registration in progress (no login)
 const SESSION_DAYS = 14;              // token lifetime, same as js/api.js
 const MAX_BODY = 4 * 1024 * 1024;     // venue images are sent as data: URLs (≤ 2 MB)
 
@@ -170,11 +171,10 @@ function create({ dbFile } = {}) {
   };
   const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 
-  // The caller's valid token: "Authorization: Bearer …" first, else the browser cookie
+  // The caller's valid token, from "Authorization: Bearer …" only
   function readToken(r) {
     const auth = /^Bearer\s+(\S+)$/i.exec(r.headers.authorization || '');
-    const token = auth ? auth[1] : cookie(r, TOKEN_COOKIE);
-    const payload = token && jwt.verify(token, secret);
+    const payload = auth && jwt.verify(auth[1], secret);
     if (!payload) return null;
     if (store.sessions.get('revoked:' + payload.jti)) return null; // signed out
     return payload;
@@ -230,6 +230,7 @@ function create({ dbFile } = {}) {
       let cid = cookie(r, CLIENT_COOKIE);
       const cookies = [];
       if (!cid) { cid = crypto.randomBytes(24).toString('base64url'); cookies.push(setCookie(CLIENT_COOKIE, cid, 86400)); }
+      if (cookie(r, OLD_TOKEN_COOKIE)) cookies.push(setCookie(OLD_TOKEN_COOKIE, '', 0));
       const ctx = {
         cid,
         session: auth ? JSON.stringify({ userId: auth.sub, exp: auth.exp * 1000 }) : null,
@@ -244,13 +245,11 @@ function create({ dbFile } = {}) {
           if (auth) revoke(auth);
           const ttl = Math.max(60, Math.floor((ctx.signedIn.exp - Date.now()) / 1000));
           const { token, payload } = jwt.sign({ sub: ctx.signedIn.userId }, secret, ttl);
-          cookies.push(setCookie(TOKEN_COOKIE, token, ttl));
           out.token = token;
           out.expiresAt = new Date(payload.exp * 1000).toISOString();
         } else if (ctx.signedOut) {
           // logout (or an account that may no longer be used): the token stops working now
           if (auth) revoke(auth);
-          cookies.push(setCookie(TOKEN_COOKIE, '', 0));
         }
         json(res, 200, { ok: true, data: data === undefined ? null : data, ...out }, cookies.length ? { 'Set-Cookie': cookies } : {});
       } catch (e) {

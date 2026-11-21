@@ -36,9 +36,11 @@ npm start
 Մուտքը **JWT**-ով է (HS256, `server/jwt.js`, 14 օր)։
 
 - `login`-ը և `confirmRegistration`-ը պատասխանում վերադարձնում են token-ը. `{ "ok": true, "data": {…}, "token": "eyJ…", "expiresAt": "…" }`։
-- **Բրաուզերը** token-ը ստանում է HttpOnly cookie-ով (`tb_token`). JavaScript-ը այն չի տեսնում։
-- **Postman / այլ ծրագրեր**՝ ուղարկեք վերնագիր `Authorization: Bearer <token>` (Postman-ում՝ Authorization → Bearer Token)։ Վերնագիրը cookie-ից առաջնային է։
+- Token-ը **cookie-ով չի պահվում և չի ընդունվում**. սերվերը այն կարդում է միայն `Authorization: Bearer <token>` վերնագրից։
+- **Բրաուզերը** (`js/remote.js`) token-ը պահում է **localStorage**-ում (`tablebook.token`) և ուղարկում ամեն հարցման հետ։ `logout`-ի ժամանակ, ինչպես նաև եթե սերվերն այլևս չի ընդունում այն (ժամկետանց, արգելափակված հաշիվ), token-ը ջնջվում է։
+- **Postman / այլ ծրագրեր**՝ նույն վերնագիրը (Postman-ում՝ Authorization → Bearer Token)։
 - `logout`-ը token-ը անվավեր է դարձնում անմիջապես (նաև մինչև ժամկետի ավարտը)։
+- Ուշադրություն. localStorage-ը JavaScript-ի համար հասանելի է, ուստի XSS-ի դեպքում token-ը կարող է գողացվել։ Էջերը բոլոր տվյալները ցույց են տալիս escape արված (`TB.esc`). պահեք այդ կանոնը։
 - Ստորագրման բանալին՝ `JWT_SECRET` միջավայրի փոփոխականը (առնվազն 32 նիշ), իսկ եթե այն չկա՝ `database/jwt-secret.key` ֆայլը, որը սերվերը ստեղծում է ինքը (git-ում չէ)։ Բանալին փոխելով բոլորը դուրս են գալիս հաշիվներից։
 - Գրանցումը (կոդով հաստատումը) կապված է `tb_cid` cookie-ին, ուստի `register`-ը և `confirmRegistration`-ը պետք է ուղարկվեն նույն կլիենտից (Postman-ը cookie-ները պահում է ինքը)։
 

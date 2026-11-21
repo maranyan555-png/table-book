@@ -19,6 +19,7 @@ npm start
 | `npm run set-admin` | փոխում է ադմինի մուտքանունն ու գաղտնաբառը և նորից կառուցում |
 | `npm run seed-sql` | `js/seed.js`-ի փորձնական տվյալներից ստեղծում է `database/seed.sql`-ը |
 | `npm run db` | նոր SQLite բազա՝ `database/table-book.db` (schema.sql + seed.sql)։ Եթե բազայում արդեն օգտատերեր կամ ամրագրումներ կան, չի փոխարինում (`npm run db -- --force`՝ ջնջել և սկսել նորից) |
+| `npm run postman` | `js/routes.js`-ից ստեղծում է Postman-ի հավաքածուն՝ `postman/table-book.postman_collection.json` |
 
 Հրամանները աշխատում են Git Bash-ում (Windows), ինչպես նաև macOS/Linux տերմինալում։
 
@@ -26,10 +27,43 @@ npm start
 
 Բոլոր տվյալները (օգտատերեր, վայրեր, սեղաններ, ամրագրումներ, տուգանքներ, մենյու, պատվերներ) պահվում են սերվերում՝ **`database/table-book.db`** SQLite ֆայլում։ Սերվերն այն ստեղծում է առաջին գործարկման ժամանակ (փորձնական 8 վայրով և ադմինի հաշվով), եթե ֆայլը չկա։ Ֆայլը կարելի է բացել [DB Browser for SQLite](https://sqlitebrowser.org/)-ով։ Պահուստային պատճեն՝ պատճենեք ֆայլը, երբ սերվերը կանգնեցված է։
 
-- Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ բրաուզերը նրանց կանչում է `js/remote.js`-ով (`POST /api/call`)։ Էջերը օգտագործում են նույն `TB.api`-ն, ինչ առաջ։
+- Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ բրաուզերը նրանց կանչում է `js/remote.js`-ով՝ REST հասցեներով (տես «API» բաժինը)։ Էջերը օգտագործում են նույն `TB.api`-ն, ինչ առաջ։
 - Գաղտնաբառի hash-երը և `js/config.js`-ը բրաուզեր չեն հասնում։
 - Փոփոխությունները (ամրագրում, պատվեր) բոլոր բաց էջերում երևում են անմիջապես (`GET /api/events`)։
 - Այլ ֆայլով գործարկել (օր.՝ թեստերի համար)՝ `node server.js --db=path/to/test.db`։
+
+### API (REST)
+
+Ամեն գործողություն ունի իր HTTP մեթոդն ու հասցեն (`js/routes.js`)։ Body-ն JSON է (`Content-Type: application/json`), պատասխանը՝ `{ "ok": true, "data": … }` (`200`, ստեղծելիս՝ `201`) կամ `{ "error": { "code": "…", "extra": {…} } }` HTTP կոդով՝ `400` սխալ տվյալներ, `401` մուտք չկա / սխալ գաղտնաբառ, `403` արգելված, `404` չգտնվեց, `405` սխալ մեթոդ, `409` կանոնը թույլ չտվեց (օր.՝ սեղանը զբաղված է), `415` body-ն JSON չէ, `429` շատ հարցումներ։
+
+| Մեթոդ | Հասցե | Ինչ է անում |
+|---|---|---|
+| POST | `/api/auth/register` | գրանցում, քայլ 1 (`{ name, email, phone, password }`) |
+| POST | `/api/auth/register/confirm` | գրանցում, քայլ 2 (`{ code }`) → token |
+| POST | `/api/auth/register/resend` · DELETE `/api/auth/register` | կոդը նորից · չեղարկել գրանցումը |
+| POST | `/api/auth/login` | մուտք (`{ email, password }`) → token |
+| POST | `/api/auth/logout` | ելք (token-ը անվավեր է դառնում) |
+| GET · PUT | `/api/me` | իմ տվյալները · փոխել (`{ name, phone }`) |
+| GET | `/api/me/bookings` · `/api/me/orders` · `/api/me/penalties` | իմ ամրագրումները · պատվերները · տուգանքները |
+| GET | `/api/restaurants?q=&city=&cuisine=` · `/api/restaurants/filters` | վայրերի ցանկ · քաղաքներ և խոհանոցներ |
+| GET | `/api/restaurants/:id` · `/api/restaurants/:id/menu` | վայրը · մենյուն |
+| GET | `/api/restaurants/:id/slots?date=&guests=` | ազատ ժամեր |
+| GET | `/api/restaurants/:id/tables?date=&time=&guests=` | սեղանները այդ ժամին |
+| POST · GET | `/api/bookings` · `/api/bookings/:id` | ամրագրել · ամրագրումը |
+| POST | `/api/bookings/:id/cancel` | չեղարկել ամրագրումը |
+| POST · GET | `/api/orders` · `/api/orders/:id` | պատվիրել · պատվերը |
+| POST | `/api/orders/:id/cancel` | չեղարկել պատվերը |
+| POST | `/api/messages` | «Կապ մեզ հետ» հաղորդագրություն |
+| GET | `/api/admin/stats` | ադմին. ամփոփում |
+| GET · POST | `/api/admin/restaurants` | վայրեր · նոր վայր |
+| GET · PUT · DELETE | `/api/admin/restaurants/:id` | վայրը · փոխել · ջնջել |
+| GET · POST | `/api/admin/restaurants/:id/tables` · `/menu` | սեղաններ / մենյու · ավելացնել |
+| PUT · DELETE | `/api/admin/tables/:id` · `/api/admin/menu/:id` | փոխել · ջնջել |
+| GET | `/api/admin/bookings` · `/orders` · `/users` · `/penalties` · `/messages` | ցանկեր (ֆիլտրերը՝ query-ով) |
+| PUT | `/api/admin/{bookings,orders,penalties,messages}/:id/status` | կարգավիճակ (`{ status }`) |
+| PUT · DELETE | `/api/admin/users/:id/blocked` · `/api/admin/users/:id` | արգելափակել (`{ blocked }`) · ջնջել |
+
+**Postman**՝ `npm run postman`, հետո Postman-ում **File → Import** → `postman/table-book.postman_collection.json`։ Բոլոր 50 հարցումները պատրաստ են. սկզբում ուղարկեք `POST /api/auth/login`-ը, այն token-ը կպահի `{{token}}`-ում, և մյուսները ինքնաբերաբար կուղարկեն այն։
 
 ### Մուտք. JWT
 
@@ -84,7 +118,8 @@ js/i18n.js            — թարգմանությունների միջուկ, ֏ 
 js/locales/hy.js      — հայերեն տեքստեր
 js/util.js            — օգնական ֆունկցիաներ (հեռախոս +374, ամսաթվեր, …)
 js/site.js            — կայքի կոնտակտային տվյալներ («Կապ մեզ հետ» էջ). փոխեք ձեր իրականով
-js/remote.js          — բրաուզեր → սերվեր. TB.api-ի կանչերը (POST /api/call) և live թարմացումներ
+js/routes.js          — REST հասցեները (method + path ամեն ֆունկցիայի համար). օգտագործում են և սերվերը, և բրաուզերը
+js/remote.js          — բրաուզեր → սերվեր. TB.api-ի կանչերը REST-ով և live թարմացումներ
 js/seed.js            — seeder-ներ. սկզբնական վայրեր (մեկ անգամ) և ադմինի հաշիվ (ամեն գործարկում)  [սերվեր]
 js/api.js             — ողջ բիզնես-տրամաբանությունը (auth, հասանելիություն, ամրագրում, ադմին)  [սերվեր]
 js/config.js          — ադմինի մուտքանուն/գաղտնաբառի hash, փորձնական կոդերի ռեժիմ  [սերվեր, դրսից չի բացվում]
@@ -94,7 +129,9 @@ js/cart.js            — առաքման զամբյուղ
 js/views/*.js         — էջեր (գլխավոր, ռեստորան, մուտք/գրանցում, իմ ամրագրումները, առաքում, ադմին)
 js/app.js             — router և նավիգացիա
 server.js             — Node.js սերվեր (npm start)՝ կայքը + API
-server/app.js         — API. js/api.js-ը սերվերում, մուտքի cookie, /api/call, /api/meta, /api/events
+server/app.js         — API. js/api.js-ը սերվերում, JWT, REST router, /api/meta, /api/events
+scripts/make-postman.js — Postman-ի հավաքածու (npm run postman)
+postman/              — Postman-ի հավաքածուն (File → Import)
 server/store.js       — SQLite պահոց (database/table-book.db)
 server/jwt.js         — JWT (HS256). ստորագրում և ստուգում
 scripts/build.js      — ամեն ինչ մեկ ֆայլում՝ dist/table-book.html (npm run build)

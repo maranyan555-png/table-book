@@ -1,8 +1,8 @@
 'use strict';
 // Browser side of the server API. The business rules (js/api.js) and the data (SQLite) live on the
-// server (server.js); this file gives the pages the same TB.api they always used, with every call
-// sent to POST /api/call. Who is signed in travels as a JWT: login / registration return it, it is
-// kept in localStorage and sent with every call as "Authorization: Bearer <token>".
+// server (server.js); this file gives the pages the same TB.api they always used, each call sent to
+// its own REST route (method + path from js/routes.js). Who is signed in travels as a JWT: login /
+// registration return it, it is kept in localStorage and sent as "Authorization: Bearer <token>".
 //   TB.ready  resolves once the API is known (app.js waits for it)
 //   TB.db     only what the pages still use: subscribe() for live updates from the server
 (function (TB) {
@@ -24,15 +24,36 @@
     },
   };
 
+  // ---------- REST requests ----------
+  // The route of a call: the one for this function (and, for create vs update, these arguments)
+  function routeOf(fn, args) {
+    return TB.routes.ROUTES.find((r) => r.fn === fn && (!r.when || r.when(args)));
+  }
+  function urlOf(route, req) {
+    const params = req.params || {};
+    const path = route.path.replace(/:(\w+)/g, (_, n) => encodeURIComponent(params[n] == null ? '' : params[n]));
+    const q = new URLSearchParams();
+    Object.entries(req.query || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') q.set(k, v); });
+    const qs = q.toString();
+    return '/api' + path + (qs ? '?' + qs : '');
+  }
+
   async function call(fn, args) {
+    const route = routeOf(fn, args);
+    if (!route) throw new AppError('not_found');
+    const req = route.req(args);
+    const hasBody = route.method !== 'GET' && route.method !== 'DELETE';
     const sent = token.get();
     let res;
     try {
-      res = await fetch('/api/call', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(sent ? { Authorization: 'Bearer ' + sent } : {}) },
+      res = await fetch(urlOf(route, req), {
+        method: route.method,
+        headers: {
+          ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+          ...(sent ? { Authorization: 'Bearer ' + sent } : {}),
+        },
         credentials: 'same-origin', // only the tb_cid cookie (a registration in progress), never the token
-        body: JSON.stringify({ fn, args }),
+        ...(hasBody ? { body: JSON.stringify(req.body || {}) } : {}),
       });
     } catch {
       throw new AppError('server_unavailable');
@@ -51,9 +72,13 @@
   TB.ready = fetch('/api/meta', { credentials: 'same-origin' })
     .then((r) => { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); })
     .then((meta) => {
+      // TB.api: the constants, plus one function per route name ("admin.x" → TB.api.admin.x)
       const api = { ...meta.consts, admin: {} };
-      meta.fns.forEach((name) => { api[name] = (...args) => call(name, args); });
-      meta.admin.forEach((name) => { api.admin[name] = (...args) => call('admin.' + name, args); });
+      [...new Set(TB.routes.ROUTES.map((r) => r.fn))].forEach((name) => {
+        const [a, b] = name.split('.');
+        if (b) api.admin[b] = (...args) => call(name, args);
+        else api[a] = (...args) => call(name, args);
+      });
       TB.api = api;
     });
 

@@ -1,7 +1,9 @@
 'use strict';
 // Runs the site's business rules (js/api.js — the same file the browser used to run) on the server,
 // on top of the SQLite store. The browser calls them over HTTP (js/remote.js):
-//   POST /api/call   { fn: 'createBooking' | 'admin.users' | …, args: [...] } → { ok, data } | { error: { code, extra } }
+//   REST routes      one method + path per function, listed in js/routes.js, e.g.
+//                    POST /api/auth/login, GET /api/restaurants/:id, PUT /api/admin/orders/:id/status
+//                    → 2xx { ok, data } | 4xx/5xx { error: { code, extra } }
 //   GET  /api/meta   constants the pages need (cities, cuisines, statuses, …)
 //   GET  /api/events live updates (Server-Sent Events): "change" whenever data changes
 // Authentication: a JWT (HS256, server/jwt.js). Login / registration return it in the response
@@ -15,6 +17,7 @@ const crypto = require('crypto');
 const { AsyncLocalStorage } = require('async_hooks');
 const Store = require('./store');
 const jwt = require('./jwt');
+const { ROUTES, statusOf } = require('../js/routes');
 
 const ROOT = path.join(__dirname, '..');
 const OLD_TOKEN_COOKIE = 'tb_token';  // where an earlier version kept the JWT: deleted when seen
@@ -141,9 +144,8 @@ function create({ dbFile } = {}) {
   db.get(); // create/seed the database now, not on the first request
 
   const api = TB.api;
-  // Only the functions api.js exports can be called: "name" or "admin.name"
+  // The api.js function behind a route: "name" or "admin.name"
   function resolve(name) {
-    if (typeof name !== 'string') return null;
     const parts = name.split('.');
     let obj = api;
     for (const p of parts) {
@@ -153,11 +155,18 @@ function create({ dbFile } = {}) {
     if (typeof obj !== 'function') return null;
     return parts.length === 1 ? obj : (...a) => obj.apply(api[parts[0]], a);
   }
-  // For js/remote.js: the constants (lists, numbers) api.js exports and the names of its functions
+  // Every exported function must have a route, and every route a function: checked at start
+  const exported = [
+    ...Object.keys(api).filter((k) => typeof api[k] === 'function'),
+    ...Object.keys(api.admin || {}).filter((k) => typeof api.admin[k] === 'function').map((k) => 'admin.' + k),
+  ];
+  const routed = new Set(ROUTES.map((x) => x.fn));
+  const missing = exported.filter((f) => !routed.has(f));
+  const unknown = [...routed].filter((f) => !resolve(f));
+  if (missing.length || unknown.length) throw new Error(`js/routes.js is out of date. No route: ${missing.join(', ') || '-'}; no function: ${unknown.join(', ') || '-'}`);
+  // For js/remote.js: the constants (lists, numbers) api.js exports
   const meta = {
     consts: Object.fromEntries(Object.entries(api).filter(([, v]) => Array.isArray(v) || (typeof v !== 'function' && typeof v !== 'object'))),
-    fns: Object.keys(api).filter((k) => typeof api[k] === 'function'),
-    admin: Object.keys(api.admin || {}).filter((k) => typeof api.admin[k] === 'function'),
   };
 
   // ---------- HTTP ----------
@@ -214,17 +223,37 @@ function create({ dbFile } = {}) {
       return true;
     }
 
-    if (route === 'call' && r.method === 'POST') {
-      // Only same-site pages: a JSON body (needs CORS preflight cross-site) and, when sent, our own Origin
-      if (!/^application\/json\b/.test(r.headers['content-type'] || '')) { json(res, 415, { error: { code: 'unknown' } }); return true; }
+    // ----- REST routes (js/routes.js) -----
+    const path_ = '/' + route.replace(/\/+$/, '');
+    const matches = ROUTES.map((x) => ({ x, m: x.regex.exec(path_) })).filter((y) => y.m);
+    if (!matches.length) { json(res, 404, { error: { code: 'not_found' } }); return true; }
+    const hit = matches.find((y) => y.x.method === r.method);
+    if (!hit) {
+      const allow = [...new Set(matches.map((y) => y.x.method))].join(', ');
+      json(res, 405, { error: { code: 'method_not_allowed' } }, { Allow: allow });
+      return true;
+    }
+    {
+      const spec = hit.x;
+      // Only same-site pages or token clients: when sent, the Origin must be our own
       const origin = r.headers.origin;
       if (origin && origin !== `http://${r.headers.host}` && origin !== `https://${r.headers.host}`) { json(res, 403, { error: { code: 'forbidden' } }); return true; }
 
-      let body;
-      try { body = JSON.parse(await readBody(r)); } catch (e) { json(res, e.status || 400, { error: { code: 'unknown' } }); return true; }
-      const fn = resolve(body && body.fn);
-      if (!fn) { json(res, 404, { error: { code: 'not_found' } }); return true; }
-      const args = Array.isArray(body.args) ? body.args : [];
+      // Request → { params, query, body }
+      const params = Object.fromEntries(spec.paramNames.map((n, i) => [n, hit.m[i + 1]]));
+      const query = Object.fromEntries(new URL(r.url, 'http://x').searchParams);
+      let body = {};
+      if (r.method !== 'GET' && r.method !== 'DELETE') {
+        let text;
+        try { text = await readBody(r); } catch (e) { json(res, e.status || 400, { error: { code: e.status === 413 ? 'storage_full' : 'unknown' } }); return true; }
+        if (text.trim()) {
+          if (!/^application\/json\b/.test(r.headers['content-type'] || '')) { json(res, 415, { error: { code: 'unsupported_media_type' } }); return true; }
+          try { body = JSON.parse(text); } catch { json(res, 400, { error: { code: 'invalid_json' } }); return true; }
+          if (!body || typeof body !== 'object' || Array.isArray(body)) { json(res, 400, { error: { code: 'invalid_json' } }); return true; }
+        }
+      }
+      const fn = resolve(spec.fn);
+      const args = spec.args({ params, query, body });
 
       const auth = readToken(r);
       let cid = cookie(r, CLIENT_COOKIE);
@@ -251,17 +280,14 @@ function create({ dbFile } = {}) {
           // logout (or an account that may no longer be used): the token stops working now
           if (auth) revoke(auth);
         }
-        json(res, 200, { ok: true, data: data === undefined ? null : data, ...out }, cookies.length ? { 'Set-Cookie': cookies } : {});
+        json(res, spec.status || 200, { ok: true, data: data === undefined ? null : data, ...out }, cookies.length ? { 'Set-Cookie': cookies } : {});
       } catch (e) {
         const headers = cookies.length ? { 'Set-Cookie': cookies } : {};
-        if (e instanceof AppError) json(res, 200, { error: { code: e.code, extra: e.extra } }, headers);
+        if (e instanceof AppError) json(res, statusOf(e.code), { error: { code: e.code, extra: e.extra } }, headers);
         else { console.error(e); json(res, 500, { error: { code: 'unknown' } }, headers); }
       }
       return true;
     }
-
-    json(res, 404, { error: { code: 'not_found' } });
-    return true;
   }
 
   return { handle, store, db, api };

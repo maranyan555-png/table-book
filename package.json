@@ -8,7 +8,8 @@
     "build": "node scripts/build.js",
     "set-admin": "node scripts/set-admin-password.js",
     "seed-sql": "node scripts/make-seed-sql.js",
-    "db": "node scripts/make-db.js"
+    "db": "node scripts/make-db.js",
+    "postman": "node scripts/make-postman.js"
   },
   "engines": {
     "node": ">=22.5"

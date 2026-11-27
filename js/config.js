@@ -9,4 +9,7 @@ TB.config = {
   // true = test mode: the registration confirmation code is shown on screen, no email is sent.
   // Set to false once a real email/SMS service sends the codes.
   testCodes: true,
+  // true = test mode for booking deposits: the "Pay" button confirms the booking without real money
+  // or card details. Replace with a real payment provider before taking actual payments.
+  testPayments: true,
 };

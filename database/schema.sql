@@ -15,7 +15,9 @@
 -- ---------------------------------------------------------------- users
 CREATE TABLE IF NOT EXISTS users (
   id          VARCHAR(40)  PRIMARY KEY,
-  name        VARCHAR(80)  NOT NULL,
+  name        VARCHAR(80)  NOT NULL,                 -- first_name + ' ' + last_name, shown everywhere
+  first_name  VARCHAR(40)  NOT NULL DEFAULT '',
+  last_name   VARCHAR(40)  NOT NULL DEFAULT '',
   email       VARCHAR(120) NOT NULL UNIQUE,          -- login; for the admin this is the login from js/config.js
   phone       VARCHAR(20)  NOT NULL DEFAULT '',      -- +374XXXXXXXX
   pass_hash   VARCHAR(64)  NOT NULL,                 -- PBKDF2-SHA256, base64
@@ -41,7 +43,7 @@ CREATE TABLE IF NOT EXISTS restaurants (
   close_time    CHAR(5)       NOT NULL,              -- 'HH:MM'; earlier than open_time = closes after midnight
   slot_minutes  INTEGER       NOT NULL DEFAULT 30 CHECK (slot_minutes IN (15, 30, 60)),
   duration_min  INTEGER       NOT NULL DEFAULT 120 CHECK (duration_min BETWEEN 30 AND 360),
-  cancel_fee    INTEGER       NOT NULL DEFAULT 0 CHECK (cancel_fee >= 0),  -- late-cancellation penalty, ֏
+  deposit       INTEGER       NOT NULL DEFAULT 0 CHECK (deposit >= 0),  -- paid to confirm a booking, ֏ (0 = none)
   active        BOOLEAN       NOT NULL DEFAULT TRUE, -- shown on the site, bookable
   delivery      BOOLEAN       NOT NULL DEFAULT TRUE, -- takes delivery orders
   created_at    VARCHAR(30)   NOT NULL
@@ -81,31 +83,35 @@ CREATE TABLE IF NOT EXISTS bookings (
   phone         VARCHAR(20)  NOT NULL,
   note          VARCHAR(300) NOT NULL DEFAULT '',
   status        VARCHAR(12)  NOT NULL DEFAULT 'confirmed'
-                CHECK (status IN ('confirmed', 'cancelled', 'completed', 'no_show')),
+                CHECK (status IN ('pending_payment', 'confirmed', 'cancelled', 'completed', 'no_show')),
+  hold_until    VARCHAR(30),                         -- pending_payment: the table is held until then
   cancelled_at  VARCHAR(30),
   cancelled_by  VARCHAR(10)  CHECK (cancelled_by IN ('user', 'admin')),
-  created_at    VARCHAR(30)  NOT NULL
+  created_at    VARCHAR(30)  NOT NULL,
+  -- Deposit (venues with a deposit): refunded in full when cancelled 2+ hours ahead, 30% kept later
+  deposit_amount      INTEGER,
+  deposit_status      VARCHAR(20) CHECK (deposit_status IN ('unpaid', 'paid', 'refunded', 'partially_refunded')),
+  deposit_method      VARCHAR(10),
+  deposit_paid_at     VARCHAR(30),
+  deposit_kept        INTEGER,                       -- kept by the venue, ֏
+  deposit_refunded    INTEGER,                       -- returned to the guest, ֏
+  deposit_refunded_at VARCHAR(30)
 );
 -- Availability checks look up a table's bookings for one day
 CREATE INDEX IF NOT EXISTS idx_bookings_table_date ON bookings (table_id, booking_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id);
 
--- ---------------------------------------------------------------- penalties
--- Late cancellation by the guest; an unpaid penalty blocks new bookings.
-CREATE TABLE IF NOT EXISTS penalties (
-  id              VARCHAR(40) PRIMARY KEY,
-  user_id         VARCHAR(40) NOT NULL REFERENCES users(id),
-  booking_id      VARCHAR(40) REFERENCES bookings(id) ON DELETE SET NULL,
-  restaurant_id   VARCHAR(40) REFERENCES restaurants(id) ON DELETE SET NULL,
-  restaurant_name VARCHAR(80) NOT NULL,              -- snapshot: kept if the venue is deleted
-  booking_code    VARCHAR(12) NOT NULL,
-  amount          INTEGER     NOT NULL CHECK (amount > 0),
-  reason          VARCHAR(20) NOT NULL DEFAULT 'late_cancel',
-  status          VARCHAR(10) NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid', 'waived')),
-  settled_at      VARCHAR(30),
-  created_at      VARCHAR(30) NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_penalties_user ON penalties (user_id, status);
+-- Confirmed and cancelled bookings, with the venue name, for reading the database directly
+CREATE VIEW IF NOT EXISTS confirmed_bookings AS
+  SELECT b.code, r.name AS restaurant, b.booking_date, b.start_time, b.guests, b.name, b.phone, b.note,
+         b.deposit_amount, b.deposit_status, b.created_at
+  FROM bookings b LEFT JOIN restaurants r ON r.id = b.restaurant_id
+  WHERE b.status = 'confirmed';
+CREATE VIEW IF NOT EXISTS cancelled_bookings AS
+  SELECT b.code, r.name AS restaurant, b.booking_date, b.start_time, b.guests, b.name, b.phone,
+         b.cancelled_by, b.cancelled_at, b.deposit_amount, b.deposit_status, b.deposit_kept, b.deposit_refunded
+  FROM bookings b LEFT JOIN restaurants r ON r.id = b.restaurant_id
+  WHERE b.status = 'cancelled';
 
 -- ---------------------------------------------------------------- delivery menu
 CREATE TABLE IF NOT EXISTS menu_items (

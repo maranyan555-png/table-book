@@ -35,7 +35,6 @@
     R('PUT', '/me', 'updateProfile', body),
     R('GET', '/me/bookings', 'myBookings'),
     R('GET', '/me/orders', 'myOrders'),
-    R('GET', '/me/penalties', 'myPenalties'),
 
     // ----- restaurants -----
     R('GET', '/restaurants', 'listRestaurants', query),
@@ -55,6 +54,7 @@
     R('POST', '/bookings', 'createBooking', body, { status: 201 }),
     R('GET', '/bookings/:id', 'getBooking', id),
     R('POST', '/bookings/:id/cancel', 'cancelBooking', id),
+    R('POST', '/bookings/:id/pay', 'payDeposit', id),
     R('POST', '/orders', 'createOrder', body, { status: 201 }),
     R('GET', '/orders/:id', 'getOrder', id),
     R('POST', '/orders/:id/cancel', 'cancelOrder', id),
@@ -88,11 +88,10 @@
 
     R('GET', '/admin/bookings', 'admin.bookings', query),
     R('PUT', '/admin/bookings/:id/status', 'admin.setBookingStatus', idAnd('status')),
+    R('DELETE', '/admin/bookings/:id', 'admin.deleteBooking', id),
     R('GET', '/admin/users', 'admin.users', query),
     R('PUT', '/admin/users/:id/blocked', 'admin.setUserBlocked', idAnd('blocked', (v) => v === true || v === 'true')),
     R('DELETE', '/admin/users/:id', 'admin.deleteUser', id),
-    R('GET', '/admin/penalties', 'admin.penalties', query),
-    R('PUT', '/admin/penalties/:id/status', 'admin.setPenaltyStatus', idAnd('status')),
     R('GET', '/admin/orders', 'admin.orders', query),
     R('PUT', '/admin/orders/:id/status', 'admin.setOrderStatus', idAnd('status')),
     R('GET', '/admin/messages', 'admin.messages'),

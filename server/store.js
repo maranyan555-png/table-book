@@ -1,7 +1,7 @@
 'use strict';
 // SQLite storage for the server (Node's built-in node:sqlite, nothing to install).
 // The app works on one state object, the same shape as in the browser version
-// ({ users, restaurants, tables, bookings, penalties, menu, orders, demoSeeded }). This module maps it to
+// ({ users, restaurants, tables, bookings, menu, orders, messages, demoSeeded }). This module maps it to
 // the tables of database/schema.sql: load() reads everything, save(prev, next) writes only rows that changed.
 const fs = require('fs');
 const path = require('path');
@@ -13,22 +13,35 @@ const SCHEMA = path.join(DIR, 'schema.sql');
 // ---------- state ↔ rows ----------
 const bool = (v) => (v ? 1 : 0);
 const nn = (v) => (v === undefined ? null : v);
+// A booking's deposit object ↔ its deposit_* columns
+const depositRow = (d) => (d ? [d.amount, d.status, nn(d.method), nn(d.paidAt), nn(d.kept), nn(d.refunded), nn(d.refundedAt)]
+  : [null, null, null, null, null, null, null]);
+function depositOf(b) {
+  if (b.deposit_amount == null) return null;
+  const d = { amount: b.deposit_amount, status: b.deposit_status };
+  if (b.deposit_method != null) d.method = b.deposit_method;
+  if (b.deposit_paid_at != null) d.paidAt = b.deposit_paid_at;
+  if (b.deposit_kept != null) d.kept = b.deposit_kept;
+  if (b.deposit_refunded != null) d.refunded = b.deposit_refunded;
+  if (b.deposit_refunded_at != null) d.refundedAt = b.deposit_refunded_at;
+  return d;
+}
 
 // Each table: primary key columns, columns in insert order, state → rows, and rows → state.
 // Parents come first: rows are upserted in this order and deleted in reverse.
 const TABLES = [
   {
     name: 'users', key: ['id'],
-    cols: ['id', 'name', 'email', 'phone', 'pass_hash', 'pass_salt', 'role', 'admin_key', 'blocked', 'created_at'],
-    rows: (s) => s.users.map((u) => [u.id, u.name, u.email, u.phone || '', u.hash, u.salt, u.role === 'admin' ? 'admin' : 'user',
+    cols: ['id', 'name', 'first_name', 'last_name', 'email', 'phone', 'pass_hash', 'pass_salt', 'role', 'admin_key', 'blocked', 'created_at'],
+    rows: (s) => s.users.map((u) => [u.id, u.name, u.firstName || '', u.lastName || '', u.email, u.phone || '', u.hash, u.salt, u.role === 'admin' ? 'admin' : 'user',
       nn(u.adminKey), bool(u.blocked), u.createdAt]),
   },
   {
     name: 'restaurants', key: ['id'],
     cols: ['id', 'name', 'city', 'address', 'description', 'image', 'avg_check', 'phone', 'open_time', 'close_time',
-      'slot_minutes', 'duration_min', 'cancel_fee', 'active', 'delivery', 'created_at'],
+      'slot_minutes', 'duration_min', 'deposit', 'active', 'delivery', 'created_at'],
     rows: (s) => s.restaurants.map((r) => [r.id, r.name, r.city, r.address, r.description || '', r.image || '', r.avgCheck || 0,
-      r.phone, r.open, r.close, r.slotMinutes, r.durationMin, r.cancelFee || 0, bool(r.active), bool(r.delivery !== false), r.createdAt]),
+      r.phone, r.open, r.close, r.slotMinutes, r.durationMin, r.deposit || 0, bool(r.active), bool(r.delivery !== false), r.createdAt]),
   },
   {
     name: 'restaurant_cuisines', key: ['restaurant_id', 'cuisine'], cols: ['restaurant_id', 'cuisine'],
@@ -45,17 +58,12 @@ const TABLES = [
   {
     name: 'bookings', key: ['id'],
     cols: ['id', 'code', 'user_id', 'restaurant_id', 'table_id', 'booking_date', 'start_time', 'duration_min', 'guests',
-      'name', 'phone', 'note', 'status', 'cancelled_at', 'cancelled_by', 'created_at'],
+      'name', 'phone', 'note', 'status', 'hold_until', 'cancelled_at', 'cancelled_by', 'created_at',
+      'deposit_amount', 'deposit_status', 'deposit_method', 'deposit_paid_at', 'deposit_kept', 'deposit_refunded', 'deposit_refunded_at'],
     // A past booking may point at a table the admin deleted since: store no table then
     rows: (s, has) => s.bookings.map((b) => [b.id, b.code, b.userId, b.restaurantId, has.table(b.tableId) ? b.tableId : null, b.date,
-      b.time, b.durationMin, b.guests, b.name, b.phone, b.note || '', b.status, nn(b.cancelledAt), nn(b.cancelledBy), b.createdAt]),
-  },
-  {
-    name: 'penalties', key: ['id'],
-    cols: ['id', 'user_id', 'booking_id', 'restaurant_id', 'restaurant_name', 'booking_code', 'amount', 'reason', 'status', 'settled_at', 'created_at'],
-    rows: (s, has) => s.penalties.map((p) => [p.id, p.userId, has.booking(p.bookingId) ? p.bookingId : null,
-      has.restaurant(p.restaurantId) ? p.restaurantId : null, p.restaurantName, p.bookingCode, p.amount, p.reason || 'late_cancel',
-      p.status, nn(p.settledAt), p.createdAt]),
+      b.time, b.durationMin, b.guests, b.name, b.phone, b.note || '', b.status, nn(b.holdUntil), nn(b.cancelledAt), nn(b.cancelledBy), b.createdAt,
+      ...depositRow(b.deposit)]),
   },
   {
     name: 'orders', key: ['id'],
@@ -112,26 +120,22 @@ function fromRows(db) {
   return {
     version: 1,
     users: all('SELECT * FROM users ORDER BY created_at, rowid').map((u) => opt({
-      id: u.id, name: u.name, email: u.email, phone: u.phone, hash: u.pass_hash, salt: u.pass_salt, role: u.role,
+      id: u.id, name: u.name, ...(u.first_name ? { firstName: u.first_name, lastName: u.last_name } : {}), email: u.email, phone: u.phone, hash: u.pass_hash, salt: u.pass_salt, role: u.role,
       blocked: !!u.blocked, createdAt: u.created_at,
     }, 'adminKey', u.admin_key)),
     restaurants: all('SELECT * FROM restaurants ORDER BY rowid').map((r) => ({
       id: r.id, name: r.name, city: r.city, cuisine: cuisines.get(r.id) || [], address: r.address, description: r.description,
       image: r.image, avgCheck: r.avg_check, phone: r.phone, open: r.open_time, close: r.close_time, slotMinutes: r.slot_minutes,
-      durationMin: r.duration_min, cancelFee: r.cancel_fee, active: !!r.active, delivery: !!r.delivery, createdAt: r.created_at,
+      durationMin: r.duration_min, deposit: r.deposit, active: !!r.active, delivery: !!r.delivery, createdAt: r.created_at,
     })),
     tables: all('SELECT * FROM restaurant_tables ORDER BY rowid').map((t) => ({
       id: t.id, restaurantId: t.restaurant_id, label: t.label, seats: t.seats, zone: t.zone, active: !!t.active,
     })),
-    bookings: all('SELECT * FROM bookings ORDER BY rowid').map((b) => opt(opt({
+    bookings: all('SELECT * FROM bookings ORDER BY rowid').map((b) => opt(opt(opt(opt({
       id: b.id, code: b.code, userId: b.user_id, restaurantId: b.restaurant_id, tableId: b.table_id, date: b.booking_date,
       time: b.start_time, durationMin: b.duration_min, guests: b.guests, name: b.name, phone: b.phone, note: b.note,
       status: b.status, createdAt: b.created_at,
-    }, 'cancelledAt', b.cancelled_at), 'cancelledBy', b.cancelled_by)),
-    penalties: all('SELECT * FROM penalties ORDER BY rowid').map((p) => opt({
-      id: p.id, userId: p.user_id, bookingId: p.booking_id, restaurantId: p.restaurant_id, restaurantName: p.restaurant_name,
-      bookingCode: p.booking_code, amount: p.amount, reason: p.reason, status: p.status, createdAt: p.created_at,
-    }, 'settledAt', p.settled_at)),
+    }, 'cancelledAt', b.cancelled_at), 'cancelledBy', b.cancelled_by), 'holdUntil', b.hold_until), 'deposit', depositOf(b))),
     menu: all('SELECT * FROM menu_items ORDER BY rowid').map((m) => ({
       id: m.id, restaurantId: m.restaurant_id, name: m.name, category: m.category, description: m.description,
       price: m.price, available: !!m.available,
@@ -148,6 +152,42 @@ function fromRows(db) {
   };
 }
 
+// ---------- migrations ----------
+// Brings a database file made by an earlier version up to database/schema.sql. Returns true if it changed.
+function migrate(db) {
+  const cols = (t) => db.prepare(`SELECT name FROM pragma_table_info('${t}')`).all().map((c) => c.name);
+  const add = (t, col, def) => { if (cols(t).length && !cols(t).includes(col)) { db.exec(`ALTER TABLE ${t} ADD COLUMN ${col} ${def}`); return true; } return false; };
+  let changed = false;
+  changed = add('users', 'admin_key', 'VARCHAR(64)') || changed;
+  changed = add('users', 'first_name', "VARCHAR(40) NOT NULL DEFAULT ''") || changed;
+  changed = add('users', 'last_name', "VARCHAR(40) NOT NULL DEFAULT ''") || changed;
+  changed = add('restaurants', 'deposit', 'INTEGER NOT NULL DEFAULT 0 CHECK (deposit >= 0)') || changed;
+  // Late-cancellation penalties were replaced by deposits
+  if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'penalties'").get()) {
+    db.exec('DROP TABLE penalties');
+    changed = true;
+  }
+  // bookings: the status list gained 'pending_payment' (a CHECK can't be altered: rebuild the table)
+  const old = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'bookings'").get();
+  if (old && !old.sql.includes('pending_payment')) {
+    const keep = cols('bookings');
+    const create = fs.readFileSync(SCHEMA, 'utf8').replace(/\r\n/g, '\n').match(/CREATE TABLE IF NOT EXISTS bookings \([\s\S]*?\n\);/)[0];
+    db.exec('PRAGMA foreign_keys = OFF');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec('DROP VIEW IF EXISTS confirmed_bookings; DROP VIEW IF EXISTS cancelled_bookings;');
+      db.exec('DROP INDEX IF EXISTS idx_bookings_table_date; DROP INDEX IF EXISTS idx_bookings_user;');
+      db.exec('ALTER TABLE bookings RENAME TO bookings_old');
+      db.exec(create);
+      db.exec(`INSERT INTO bookings (${keep.join(', ')}) SELECT ${keep.join(', ')} FROM bookings_old`);
+      db.exec('DROP TABLE bookings_old');
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; } finally { db.exec('PRAGMA foreign_keys = ON'); }
+    changed = true;
+  }
+  return changed;
+}
+
 // ---------- database ----------
 // file: the SQLite database. Its text copy for git is database/data.sql for the default file,
 // or <name>.data.sql next to any other file (e.g. a test database).
@@ -161,8 +201,7 @@ function open(file = path.join(DIR, 'table-book.db')) {
   db.exec('PRAGMA journal_mode = WAL'); // readers don't wait for the writer
   db.exec('PRAGMA busy_timeout = 5000');
   // Files made before a column existed: add it, then (re)apply the schema (CREATE … IF NOT EXISTS)
-  const userCols = db.prepare("SELECT name FROM pragma_table_info('users')").all().map((c) => c.name);
-  if (userCols.length && !userCols.includes('admin_key')) db.exec('ALTER TABLE users ADD COLUMN admin_key VARCHAR(64)');
+  const migrated = migrate(db);
   db.exec(fs.readFileSync(SCHEMA, 'utf8'));
 
   const stmts = {};
@@ -225,7 +264,8 @@ function open(file = path.join(DIR, 'table-book.db')) {
     }
     return true;
   }
-  const imported = readDataFile();
+  // After a migration the database is the newer copy: rewrite data.sql from it instead of loading it
+  const imported = migrated ? false : readDataFile();
   writeDataFile();
 
   // Writes the difference between two states in one transaction (all or nothing)

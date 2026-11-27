@@ -90,9 +90,8 @@
             </div>
             <!-- Always visible: the button stays disabled (with a hint above it) until a time and table are chosen -->
             <div class="summary" id="summary"></div>
-            ${r.cancelFee ? `<p class="hint cancel-policy">${esc(t('booking.cancelPolicy', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(r.cancelFee) }))}</p>` : ''}
             ${user
-              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(t('booking.submit'))}</button>`
+              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(r.deposit ? t('deposit.bookAndPay', { v: fmt.money(r.deposit) }) : t('booking.submit'))}</button>`
               : `<a class="btn btn-primary btn-block btn-lg" id="loginToBook" href="#/login">${esc(t('booking.loginToBook'))}</a>
                  <p class="muted center small">${esc(t('booking.loginHint'))}</p>`}
           </form>`}
@@ -110,11 +109,6 @@
 
     if (r.tableCount === 0) return;
     const form = document.getElementById('bookForm');
-    // Unpaid penalty: booking is blocked until the venue marks it paid — say so before the customer fills the form
-    if (user) {
-      const notice = TB.penaltyNotice(await TB.api.myPenalties());
-      if (notice && ctx.isCurrent()) form.insertAdjacentHTML('beforebegin', notice);
-    }
 
     function renderDays() {
       const chips = [];
@@ -187,17 +181,27 @@
       renderSummary();
     }
 
+    // Cancellation rules shown in the summary box, under the booking details
+    function policyHtml() {
+      const keep = Math.round((r.deposit || 0) * TB.api.LATE_CANCEL_KEEP_PCT / 100);
+      const rules = r.deposit
+        ? [t('booking.remind.early', { h: TB.api.LATE_CANCEL_HOURS }), t('booking.remind.late', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT, v: fmt.money(keep) })]
+        : [t('booking.remind.free')];
+      return `<div class="summary-policy"><strong>${esc(t('booking.remind.rulesTitle'))}</strong><ul>${rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    }
+
     function renderSummary() {
       const tb = state.time ? state.tables.find((x) => x.id === state.tableId) : null;
       const box = document.getElementById('summary');
-      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>`; }
+      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>${policyHtml()}`; }
       else {
         box.innerHTML = `<dl>
           <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</dd></div>
           <div><dt>${esc(t('booking.time'))}</dt><dd>${esc(state.time)}–${esc(U.fromMin((U.toMin(state.time) + r.durationMin) % 1440))}</dd></div>
           <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: state.guests }))}</dd></div>
           <div><dt>${esc(t('booking.table'))}</dt><dd>${esc(t('booking.tableN', { n: tb.label }))}, ${esc(t('zone.' + tb.zone))}</dd></div>
-        </dl>`;
+          ${r.deposit ? `<div><dt>${esc(t('deposit.label'))}</dt><dd>${esc(fmt.money(r.deposit))}</dd></div>` : ''}
+        </dl>${policyHtml()}`;
       }
       const btn = document.getElementById('submitBtn');
       if (btn) btn.disabled = !tb;
@@ -243,12 +247,54 @@
       }
     });
 
+    // Before the booking is made: summary + the cancellation rules, confirmed by the customer
+    function confirmBooking() {
+      const tb = state.tables.find((x) => x.id === state.tableId);
+      const keep = Math.round((r.deposit || 0) * TB.api.LATE_CANCEL_KEEP_PCT / 100);
+      const startsAt = new Date(state.date + 'T' + state.time).getTime();
+      const lateFromStart = r.deposit && startsAt - Date.now() < TB.api.LATE_CANCEL_HOURS * 3600000;
+      const rules = r.deposit
+        ? [
+          t('booking.remind.deposit', { v: fmt.money(r.deposit), m: TB.api.HOLD_MINUTES }),
+          t('booking.remind.early', { h: TB.api.LATE_CANCEL_HOURS }),
+          t('booking.remind.late', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT, v: fmt.money(keep) }),
+          t('booking.remind.venue'),
+        ]
+        : [t('booking.remind.free')];
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (v) => { if (!done) { done = true; ui.closeModal(); resolve(v); } };
+        const modal = ui.openModal({
+          title: t('booking.remind.title'),
+          size: 'modal-sm',
+          body: `<div class="summary"><dl>
+              <div><dt>${esc(t('booking.place'))}</dt><dd>${esc(r.name)}</dd></div>
+              <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'short', day: 'numeric', month: 'long' }))}, ${esc(state.time)}</dd></div>
+              <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: state.guests }))}${tb ? ' · ' + esc(t('booking.tableN', { n: tb.label })) : ''}</dd></div>
+            </dl></div>
+            <div class="remind">
+              <strong>${esc(t('booking.remind.rulesTitle'))}</strong>
+              <ul>${rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+              ${lateFromStart ? `<p class="deposit-warn">${esc(t('booking.remind.alreadyLate', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(keep) }))}</p>` : ''}
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-ghost" data-no>${esc(t('common.back'))}</button>
+              <button class="btn btn-primary" data-yes>${esc(r.deposit ? t('booking.remind.confirmPay') : t('booking.remind.confirm'))}</button>
+            </div>`,
+        });
+        modal.querySelector('[data-yes]').addEventListener('click', () => finish(true));
+        modal.querySelector('[data-no]').addEventListener('click', () => finish(false));
+        document.querySelectorAll('#modalRoot [data-close]').forEach((el) => el.addEventListener('click', () => finish(false)));
+      });
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!user) return;
       const btn = document.getElementById('submitBtn');
       ui.clearErrors(form);
       const data = TB.util.formData(form);
+      if (!(await confirmBooking())) return;
       try {
         // The booking is saved as confirmed only after the API re-checks the table inside a lock.
         const b = await ui.busy(btn, () => TB.api.createBooking({

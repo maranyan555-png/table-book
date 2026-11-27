@@ -6,7 +6,7 @@
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'messages', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'messages', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -40,7 +40,7 @@
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
         ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
         ${stat(t('admin.stats.newMessages'), s.newMessages, s.newMessages ? 'stat-accent' : '')}
-        <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
+        <div class="card stat"><span class="muted small">${esc(t('admin.stats.depositsKept'))}</span><strong>${esc(fmt.money(s.depositsKept))}</strong></div>
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
         ${stat(t('admin.stats.cancelled'), s.cancelled)}
@@ -68,7 +68,7 @@
               <strong>${esc(r.name)}</strong> ${r.active ? '' : `<span class="badge badge-cancelled">${esc(t('admin.hidden'))}</span>`}
               ${r.delivery ? `<span class="badge badge-confirmed">${esc(t('admin.menu.deliveryOn'))}</span>` : ''}
               <div class="muted small">${esc(t('city.' + r.city))} · ${esc(r.cuisine.map((c) => t('cuisine.' + c)).join(', '))} · ${esc(r.open)}–${esc(r.close)}</div>
-              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.cancelFee ? ` · ${esc(t('admin.penalties.feeShort', { v: fmt.money(r.cancelFee) }))}` : ''}</div>
+              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.deposit ? ` · ${esc(t('deposit.short', { v: fmt.money(r.deposit) }))}` : ''}</div>
             </div>
             <div class="row-actions">
               <a class="btn btn-ghost btn-sm" href="#/admin/tables/${esc(r.id)}">${ui.icon('table')}${esc(t('admin.tabs.tables'))}</a>
@@ -94,7 +94,7 @@
   }
 
   function restaurantForm(r, done) {
-    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, cancelFee: 0 };
+    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, deposit: 0 };
     const opt = (list, cur, prefix) => list.map((x) => `<option value="${x}"${String(x) === String(cur) ? ' selected' : ''}>${esc(prefix ? t(prefix + x) : x)}</option>`).join('');
     const modal = ui.openModal({
       title: r ? t('admin.restaurants.edit') : t('admin.restaurants.add'),
@@ -117,8 +117,8 @@
           </div></div>
         <div class="field"><label class="label" for="fPhone">${esc(t('venue.phone'))}</label><input class="input" id="fPhone" name="phone" type="tel" value="${esc(v.phone ? U.formatPhone(v.phone) : '')}" placeholder="+374 XX XXX XXX"></div>
         <div class="field"><label class="label" for="fAvg">${esc(t('admin.f.avgCheck'))}</label><input class="input" id="fAvg" name="avgCheck" type="number" min="0" step="500" value="${esc(v.avgCheck)}"></div>
-        <div class="field span2" data-field="cancelFee"><label class="label" for="fFee">${esc(t('admin.f.cancelFee'))}</label><input class="input" id="fFee" name="cancelFee" type="number" min="0" step="500" value="${esc(v.cancelFee || 0)}">
-          <small class="hint">${esc(t('admin.f.cancelFeeHint', { h: TB.api.LATE_CANCEL_HOURS }))}</small></div>
+        <div class="field span2" data-field="deposit"><label class="label" for="fDeposit">${esc(t('admin.f.deposit'))}</label><input class="input" id="fDeposit" name="deposit" type="number" min="0" step="500" value="${esc(v.deposit || 0)}">
+          <small class="hint">${esc(t('admin.f.depositHint', { m: TB.api.HOLD_MINUTES, h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT }))}</small></div>
         <div class="field"><label class="label" for="fOpen">${esc(t('admin.f.open'))}</label><input class="input" id="fOpen" name="open" type="time" value="${esc(v.open)}"></div>
         <div class="field"><label class="label" for="fClose">${esc(t('admin.f.close'))}</label><input class="input" id="fClose" name="close" type="time" value="${esc(v.close)}"></div>
         <div class="field"><label class="label" for="fSlot">${esc(t('admin.f.slot'))}</label><select class="input" id="fSlot" name="slotMinutes">${[15, 30, 60].map((m) => `<option value="${m}"${m === v.slotMinutes ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
@@ -223,12 +223,18 @@
   }
 
   // ---------- bookings ----------
+  // Deposit in one line for the admin, e.g. "5 000 ֏ · paid" or "3 500 ֏ refunded / 1 500 ֏ kept"
+  function depositShort(d) {
+    if (d.status === 'partially_refunded') return t('deposit.partlyRefunded', { refunded: fmt.money(d.refunded), kept: fmt.money(d.kept) });
+    return t('deposit.state.' + d.status, { v: fmt.money(d.amount) });
+  }
+
   function bookingsTable(list, actions = true) {
     return `<div class="table-wrap"><table class="data">
       <thead><tr>
         <th>${esc(t('booking.code'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.date'))}</th>
-        <th>${esc(t('booking.guests'))}</th><th>${esc(t('booking.table'))}</th><th>${esc(t('booking.contact'))}</th><th>${esc(t('admin.bookings.status'))}</th>
-        ${actions ? '<th></th>' : ''}
+        <th>${esc(t('booking.guests'))}</th><th>${esc(t('booking.table'))}</th><th>${esc(t('booking.contact'))}</th><th>${esc(t('deposit.label'))}</th><th>${esc(t('admin.bookings.status'))}</th>
+        ${actions ? '<th></th><th></th>' : ''}
       </tr></thead>
       <tbody>${list.map((b) => `<tr>
         <td><span class="code">${esc(b.code)}</span></td>
@@ -237,10 +243,12 @@
         <td>${esc(b.guests)}</td>
         <td>${esc(b.table ? b.table.label : '—')}</td>
         <td>${esc(b.name)}<br><a class="muted small" href="tel:${esc(b.phone)}">${esc(U.formatPhone(b.phone))}</a>${b.note ? `<div class="note small" title="${esc(b.note)}">“${esc(b.note)}”</div>` : ''}</td>
+        <td class="small">${b.deposit ? esc(depositShort(b.deposit)) : '—'}</td>
         <td>${ui.statusBadge(b.status)}</td>
         ${actions ? `<td><select class="input input-sm" data-status="${esc(b.id)}" aria-label="${esc(t('admin.bookings.status'))}">
-          ${TB.api.STATUSES.map((s) => `<option value="${s}"${s === b.status ? ' selected' : ''}>${esc(t('status.' + s))}</option>`).join('')}
-        </select></td>` : ''}
+          ${(TB.api.ADMIN_STATUSES.includes(b.status) ? [] : [b.status]).concat(TB.api.ADMIN_STATUSES).map((s) => `<option value="${s}"${s === b.status ? ' selected' : ''}${TB.api.ADMIN_STATUSES.includes(s) ? '' : ' disabled'}>${esc(t('status.' + s))}</option>`).join('')}
+        </select></td>
+        <td><button class="btn btn-danger-ghost btn-sm" data-del="${esc(b.id)}" data-code="${esc(b.code)}" data-name="${esc(b.name)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button></td>` : ''}
       </tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -276,6 +284,18 @@
         await A().setBookingStatus(sel.dataset.status, sel.value);
         ui.toast(t('common.saved'), 'success');
       } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    document.getElementById('bList').addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-del]');
+      if (!del) return;
+      const ok = await ui.confirmDialog({
+        title: t('admin.bookings.deleteTitle'),
+        text: t('admin.bookings.deleteText', { code: del.dataset.code, name: del.dataset.name }),
+        confirm: t('common.delete'), danger: true,
+      });
+      if (!ok) return;
+      try { await A().deleteBooking(del.dataset.del); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
       refresh();
     });
     await refresh();
@@ -447,56 +467,6 @@
     await refresh();
   }
 
-  // ---------- penalties ----------
-  const penaltyFilters = { status: 'unpaid' };
-  async function penalties(ctx, el) {
-    el.innerHTML = `
-      <form class="filters" id="pFilters">
-        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.PENALTY_STATUSES.map((s) => `<option value="${s}">${esc(t('penaltyStatus.' + s))}</option>`).join('')}</select>
-      </form>
-      <p class="muted small">${esc(t('admin.penalties.hint', { h: TB.api.LATE_CANCEL_HOURS }))}</p>
-      <div id="pList"></div>`;
-    const form = document.getElementById('pFilters');
-    form.status.value = penaltyFilters.status;
-    async function refresh() {
-      penaltyFilters.status = form.status.value;
-      const list = await A().penalties(penaltyFilters);
-      if (!ctx.isCurrent()) return;
-      const total = list.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0);
-      document.getElementById('pList').innerHTML = list.length ? `
-        ${total ? `<p><strong>${esc(t('admin.penalties.unpaidTotal', { v: fmt.money(total) }))}</strong></p>` : ''}
-        <div class="table-wrap"><table class="data">
-        <thead><tr><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.code'))}</th><th>${esc(t('admin.penalties.date'))}</th>
-          <th>${esc(t('admin.penalties.amount'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
-        <tbody>${list.map((p) => `<tr>
-          <td>${p.user ? `${esc(p.user.name)}<div class="muted small">${esc(p.user.email)}</div>` : '—'}</td>
-          <td>${esc(p.restaurantName)}</td>
-          <td><span class="code">${esc(p.bookingCode)}</span></td>
-          <td class="nowrap">${esc(fmt.dateTime(p.createdAt))}</td>
-          <td class="nowrap"><strong>${esc(fmt.money(p.amount))}</strong></td>
-          <td>${penaltyBadge(p.status)}</td>
-          <td class="row-actions">${p.status === 'unpaid'
-            ? `<button class="btn btn-primary btn-sm" data-set="${esc(p.id)}" data-v="paid">${esc(t('admin.penalties.markPaid'))}</button>
-               <button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="waived">${esc(t('admin.penalties.waive'))}</button>`
-            : `<button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="unpaid">${esc(t('admin.penalties.reopen'))}</button>`}</td>
-        </tr>`).join('')}</tbody></table></div>` : ui.empty('✅', t('admin.penalties.empty'));
-    }
-    form.addEventListener('change', refresh);
-    form.addEventListener('submit', (e) => e.preventDefault());
-    document.getElementById('pList').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-set]');
-      if (!b) return;
-      try { await A().setPenaltyStatus(b.dataset.set, b.dataset.v); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
-      refresh();
-    });
-    await refresh();
-  }
-
-  function penaltyBadge(status) {
-    const cls = { unpaid: 'badge-cancelled', paid: 'badge-confirmed', waived: 'badge-completed' }[status];
-    return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
-  }
-
   // ---------- contact form messages ----------
   async function messages(ctx, el) {
     const list = await A().messages();
@@ -537,5 +507,5 @@
     };
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, messages, users };
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, messages, users };
 })(window.TB);

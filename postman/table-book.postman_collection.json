@@ -48,10 +48,6 @@
       "value": ""
     },
     {
-      "key": "penaltyId",
-      "value": ""
-    },
-    {
       "key": "messageId",
       "value": ""
     }
@@ -357,25 +353,6 @@
             },
             "description": "myOrders()"
           }
-        },
-        {
-          "name": "GET /api/me/penalties",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/me/penalties",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "me",
-                "penalties"
-              ]
-            },
-            "description": "myPenalties()"
-          }
         }
       ]
     },
@@ -458,7 +435,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3/slots?date=2026-11-22&guests=2",
+              "raw": "{{baseUrl}}/api/restaurants/r_seed3/slots?date=2026-11-28&guests=2",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -471,7 +448,7 @@
               "query": [
                 {
                   "key": "date",
-                  "value": "2026-11-22"
+                  "value": "2026-11-28"
                 },
                 {
                   "key": "guests",
@@ -488,7 +465,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3/tables?date=2026-11-22&time=19:00&guests=2",
+              "raw": "{{baseUrl}}/api/restaurants/r_seed3/tables?date=2026-11-28&time=19:00&guests=2",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -501,7 +478,7 @@
               "query": [
                 {
                   "key": "date",
-                  "value": "2026-11-22"
+                  "value": "2026-11-28"
                 },
                 {
                   "key": "time",
@@ -564,7 +541,7 @@
             "description": "createBooking()",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"restaurantId\": \"r_seed3\",\n  \"tableId\": \"t_seed3_2\",\n  \"date\": \"2026-11-22\",\n  \"time\": \"19:00\",\n  \"guests\": 2,\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"note\": \"\"\n}",
+              "raw": "{\n  \"restaurantId\": \"r_seed3\",\n  \"tableId\": \"t_seed3_2\",\n  \"date\": \"2026-11-28\",\n  \"time\": \"19:00\",\n  \"guests\": 2,\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"note\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -615,6 +592,40 @@
               ]
             },
             "description": "cancelBooking()",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /api/bookings/:id/pay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{bookingId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{bookingId}}",
+                "pay"
+              ]
+            },
+            "description": "payDeposit()",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -820,7 +831,7 @@
             "description": "admin.saveRestaurant()",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Նոր վայր\",\n  \"city\": \"yerevan\",\n  \"cuisine\": [\n    \"armenian\"\n  ],\n  \"address\": \"Աբովյան 1\",\n  \"description\": \"\",\n  \"image\": \"\",\n  \"avgCheck\": 5000,\n  \"phone\": \"+37410000000\",\n  \"open\": \"10:00\",\n  \"close\": \"22:00\",\n  \"slotMinutes\": 30,\n  \"durationMin\": 120,\n  \"active\": true,\n  \"delivery\": true,\n  \"cancelFee\": 0\n}",
+              "raw": "{\n  \"name\": \"Նոր վայր\",\n  \"city\": \"yerevan\",\n  \"cuisine\": [\n    \"armenian\"\n  ],\n  \"address\": \"Աբովյան 1\",\n  \"description\": \"\",\n  \"image\": \"\",\n  \"avgCheck\": 5000,\n  \"phone\": \"+37410000000\",\n  \"open\": \"10:00\",\n  \"close\": \"22:00\",\n  \"slotMinutes\": 30,\n  \"durationMin\": 120,\n  \"active\": true,\n  \"delivery\": true,\n  \"deposit\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -874,7 +885,7 @@
             "description": "admin.saveRestaurant()",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Նոր վայր\",\n  \"city\": \"yerevan\",\n  \"cuisine\": [\n    \"armenian\"\n  ],\n  \"address\": \"Աբովյան 1\",\n  \"description\": \"\",\n  \"image\": \"\",\n  \"avgCheck\": 5000,\n  \"phone\": \"+37410000000\",\n  \"open\": \"10:00\",\n  \"close\": \"22:00\",\n  \"slotMinutes\": 30,\n  \"durationMin\": 120,\n  \"active\": true,\n  \"delivery\": true,\n  \"cancelFee\": 0\n}",
+              "raw": "{\n  \"name\": \"Նոր վայր\",\n  \"city\": \"yerevan\",\n  \"cuisine\": [\n    \"armenian\"\n  ],\n  \"address\": \"Աբովյան 1\",\n  \"description\": \"\",\n  \"image\": \"\",\n  \"avgCheck\": 5000,\n  \"phone\": \"+37410000000\",\n  \"open\": \"10:00\",\n  \"close\": \"22:00\",\n  \"slotMinutes\": 30,\n  \"durationMin\": 120,\n  \"active\": true,\n  \"delivery\": true,\n  \"deposit\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1196,6 +1207,26 @@
           }
         },
         {
+          "name": "DELETE /api/admin/bookings/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/bookings/{{bookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "bookings",
+                "{{bookingId}}"
+              ]
+            },
+            "description": "admin.deleteBooking()"
+          }
+        },
+        {
           "name": "GET /api/admin/users",
           "request": {
             "method": "GET",
@@ -1273,66 +1304,6 @@
               ]
             },
             "description": "admin.deleteUser()"
-          }
-        },
-        {
-          "name": "GET /api/admin/penalties",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/admin/penalties?status=unpaid",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "admin",
-                "penalties"
-              ],
-              "query": [
-                {
-                  "key": "status",
-                  "value": "unpaid"
-                }
-              ]
-            },
-            "description": "admin.penalties()"
-          }
-        },
-        {
-          "name": "PUT /api/admin/penalties/:id/status",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/admin/penalties/{{penaltyId}}/status",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "admin",
-                "penalties",
-                "{{penaltyId}}",
-                "status"
-              ]
-            },
-            "description": "admin.setPenaltyStatus()",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"paid\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
           }
         },
         {

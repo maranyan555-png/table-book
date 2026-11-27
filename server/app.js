@@ -22,7 +22,7 @@ const { ROUTES, statusOf } = require('../js/routes');
 const ROOT = path.join(__dirname, '..');
 const OLD_TOKEN_COOKIE = 'tb_token';  // where an earlier version kept the JWT: deleted when seen
 const CLIENT_COOKIE = 'tb_cid';      // anonymous client id: keeps a registration in progress (no login)
-const SESSION_DAYS = 14;              // token lifetime, same as js/api.js
+const SESSION_DAYS = 30;              // longest token lifetime ("Remember me"), same as js/api.js
 const MAX_BODY = 4 * 1024 * 1024;     // venue images are sent as data: URLs (≤ 2 MB)
 
 // The signing key: JWT_SECRET from the environment, else a random key kept next to the database
@@ -276,6 +276,8 @@ function create({ dbFile } = {}) {
           const { token, payload } = jwt.sign({ sub: ctx.signedIn.userId }, secret, ttl);
           out.token = token;
           out.expiresAt = new Date(payload.exp * 1000).toISOString();
+          // "Remember me" off: the browser keeps the token only until it's closed (js/remote.js)
+          out.remember = ctx.signedIn.remember !== false;
         } else if (ctx.signedOut) {
           // logout (or an account that may no longer be used): the token stops working now
           if (auth) revoke(auth);

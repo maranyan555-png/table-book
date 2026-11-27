@@ -14,11 +14,17 @@
   // ---------- the token ----------
   const TOKEN_KEY = 'tablebook.token';
   const SESSION_SIGNAL = 'tablebook.session'; // other tabs re-render when this changes (app.js)
+  // "Remember me": the token stays in localStorage (kept after the browser is closed); without it,
+  // in sessionStorage (the browser forgets it on closing)
   const token = {
-    get() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
-    set(t) {
+    get() {
+      try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+    },
+    set(t, remember = true) {
       try {
-        if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+        if (t) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
         localStorage.setItem(SESSION_SIGNAL, String(Date.now()));
       } catch { /* storage unavailable: signed in for this page only */ }
     },
@@ -63,7 +69,7 @@
     if (fn === 'logout') token.set(null); // signed out here even if the server could not be told
     if (body && body.error) throw new AppError(body.error.code || 'unknown', body.error.extra);
     if (!res.ok || !body) throw new AppError(res.status === 413 ? 'storage_full' : 'unknown');
-    if (body.token) token.set(body.token); // login / confirmed registration
+    if (body.token) token.set(body.token, body.remember !== false); // login / confirmed registration
     // The server no longer accepts this token (expired, revoked, account blocked): forget it
     else if (fn === 'me' && body.data === null && sent && token.get() === sent) token.set(null);
     return body.data;

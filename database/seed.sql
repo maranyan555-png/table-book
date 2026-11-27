@@ -2,7 +2,7 @@
 -- Generated from js/seed.js by scripts/make-seed-sql.js: edit js/seed.js and run `npm run seed-sql`.
 -- Load after schema.sql. The admin account is not here: it comes from js/config.js.
 
-INSERT INTO restaurants (id, name, city, address, description, image, avg_check, phone, open_time, close_time, slot_minutes, duration_min, cancel_fee, active, delivery, created_at) VALUES
+INSERT INTO restaurants (id, name, city, address, description, image, avg_check, phone, open_time, close_time, slot_minutes, duration_min, deposit, active, delivery, created_at) VALUES
   ('r_seed1', 'Նռան այգի', 'yerevan', 'Աբովյան փ. 12', 'Ավանդական հայկական խոհանոց ժամանակակից մատուցմամբ․ խորոված, տոլմա և տեղական գինիներ բակային այգում։', 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=70', 9000, '+37410520101', '11:00', '23:00', 30, 120, 0, TRUE, TRUE, '2026-01-01T00:00:00.000Z'),
   ('r_seed2', 'Կասկադ Կոֆի', 'yerevan', 'Թամանյան փ. 5', 'Լուսավոր սրճարան Կասկադի մոտ․ սպեշալթի սուրճ, թարմ թխվածքներ և նախաճաշեր ամբողջ օրը։', 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=70', 4500, '+37410520102', '08:00', '22:00', 30, 120, 0, TRUE, TRUE, '2026-01-01T00:00:00.000Z'),
   ('r_seed3', 'Տրատորիա Լուչե', 'yerevan', 'Սարյան փ. 18', 'Ձեռագործ պաստա, փայտի վառարանի պիցցա և իտալական դեսերտներ ջերմ, ընտանեկան մթնոլորտում։', 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=70', 11000, '+37410520103', '12:00', '23:30', 30, 120, 0, TRUE, TRUE, '2026-01-01T00:00:00.000Z'),

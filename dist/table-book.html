@@ -234,6 +234,8 @@ textarea.input { resize: vertical; min-height: 44px; }
 .badge-completed { background: var(--surface-2); color: var(--muted); }
 .badge-no_show { background: var(--warn-soft); color: var(--warn); }
 .badge-past { background: var(--surface-2); color: var(--muted); }
+.badge-pending_payment { background: var(--warn-soft); color: var(--warn); }
+.badge-expired { background: var(--surface-2); color: var(--muted); }
 .code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 600; font-size: .88rem; letter-spacing: .04em; background: var(--surface-2); padding: 2px 8px; border-radius: 6px; }
 
 /* ---------- home ---------- */
@@ -415,6 +417,23 @@ textarea.input { resize: vertical; min-height: 44px; }
 .auth-card { width: 100%; max-width: 440px; padding: 32px 28px; }
 .auth-foot { margin: 16px 0 0; text-align: center; font-size: .92rem; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; }
+/* registration: first + last name side by side, required marks, show/hide password */
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 420px) { .field-row { grid-template-columns: 1fr; } }
+.req { color: var(--danger); font-weight: 700; }
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { padding-right: 46px; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 34px; height: 34px; padding: 7px;
+  display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.pw-toggle:hover { color: var(--text); background: var(--surface-2); }
+.pw-toggle svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pw-match { color: var(--danger); }
+.pw-match.ok { color: var(--success); }
+.remember { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; margin: 4px 0 2px; }
+.remember input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+.remember-hint { display: block; margin-bottom: 16px; }
 .link-btn:hover { text-decoration: underline; }
 /* registration confirmation code */
 .code-input { text-align: center; font-size: 1.6rem; font-weight: 700; letter-spacing: .5em; padding-left: calc(14px + .5em); }
@@ -463,12 +482,20 @@ textarea.input { resize: vertical; min-height: 44px; }
 .confirm-actions .ic { width: 16px; height: 16px; }
 @media (max-width: 520px) { .confirm-grid { grid-template-columns: 1fr; } }
 
-/* ---------- late-cancellation penalties ---------- */
-.penalty-notice { border-left-color: var(--danger); background: var(--danger-soft); }
-.penalty-notice ul { margin: 6px 0 0; padding-left: 18px; }
-.penalty-notice .code { font-size: .8rem; }
-.penalty-warn { color: var(--danger); }
-.cancel-policy { margin: 8px 0 12px; }
+/* ---------- booking deposits ---------- */
+.summary-policy { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: .85rem; }
+.summary-policy ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; color: var(--muted); }
+.deposit-warn { color: var(--danger); }
+.pay-box { padding: 20px 24px; border-bottom: 1px dashed var(--border); display: grid; gap: 10px; }
+.pay-box p { margin: 0; }
+.pay-box .notice { margin: 0; }
+.pay-amount { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pay-amount strong { font-size: 1.6rem; }
+#holdLeft { font-variant-numeric: tabular-nums; }
+/* reminder of the cancellation rules before confirming a booking */
+.remind { margin: 14px 0 4px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: .9rem; }
+.remind ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.remind .deposit-warn { margin: 10px 0 0; font-weight: 600; }
 
 /* ---------- delivery ---------- */
 .venue-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
@@ -889,6 +916,18 @@ TB.i18n.register('hy', {
     notePlaceholder: 'Օր․՝ ծննդյան տոն, մանկական աթոռ…',
     submit: 'Ամրագրել',
     checking: 'Ստուգում ենք հասանելիությունը…',
+    remind: {
+      title: 'Հաստատե՞լ ամրագրումը',
+      rulesTitle: 'Չեղարկման կանոններ',
+      free: 'Ամրագրումը կարող եք անվճար չեղարկել մինչև նշված ժամը՝ «Իմ ամրագրումները» էջից։',
+      deposit: 'Ամրագրումը կհաստատվի {v} կանխավճարը վճարելուց հետո (հաջորդ քայլում, {m} րոպեի ընթացքում)։',
+      early: 'Չեղարկում ամրագրման ժամից {h} ժամ և ավելի առաջ՝ կանխավճարը վերադարձվում է ամբողջությամբ։',
+      late: 'Ավելի ուշ չեղարկելիս կանխավճարի {pct}%-ը ({v}) չի վերադարձվում։',
+      venue: 'Եթե ամրագրումը չեղարկի վայրը, կանխավճարը վերադարձվում է ամբողջությամբ։',
+      alreadyLate: 'Ուշադրություն․ մինչև ամրագրման ժամը {h} ժամից պակաս է մնացել, ուստի չեղարկելու դեպքում {v} չի վերադարձվի։',
+      confirm: 'Հաստատել',
+      confirmPay: 'Համաձայն եմ, անցնել վճարման',
+    },
     loginToBook: 'Մուտք գործեք՝ ամրագրելու համար',
     loginHint: 'Ձեր ընտրությունը կպահպանվի։',
     code: 'Ամրագրման կոդ',
@@ -901,11 +940,6 @@ TB.i18n.register('hy', {
     cancelTitle: 'Չեղարկե՞լ ամրագրումը',
     cancelText: 'Սեղանը կազատվի այլ հյուրերի համար։ Այս գործողությունը հնարավոր չէ հետ շրջել։',
     cancelConfirm: 'Այո, չեղարկել',
-    cancelLateText: 'Մինչև ամրագրման ժամը մնացել է {h} ժամից պակաս։ Եթե չեղարկեք, ձեր հաշվին կգրանցվի {v} տուգանք, և մինչև այն վճարելը նոր ամրագրում չեք կարող անել։',
-    cancelLateConfirm: 'Չեղարկել ({v} տուգանք)',
-    cancelledWithPenalty: 'Ամրագրումը չեղարկված է։ Ձեր հաշվին գրանցվել է {v} տուգանք։',
-    lateWarning: 'Մինչև ամրագրումը {h} ժամից պակաս է մնացել․ չեղարկելու դեպքում՝ {v} տուգանք',
-    cancelPolicy: 'Անվճար չեղարկում՝ մինչև ամրագրման ժամից {h} ժամ առաջ։ Ավելի ուշ չեղարկելու դեպքում՝ {v} տուգանք։',
     cancelled: 'Ամրագրումը չեղարկված է',
     cancelledAt: 'Չեղարկվել է',
     byVenue: 'վայրի կողմից',
@@ -913,6 +947,8 @@ TB.i18n.register('hy', {
   },
   zone: { hall: 'Սրահ', window: 'Պատուհանի մոտ', terrace: 'Տեռաս', vip: 'VIP սրահ' },
   status: {
+    pending_payment: 'Սպասում է վճարման',
+    expired: 'Ժամկետն անցել է',
     confirmed: 'Հաստատված',
     cancelled: 'Չեղարկված',
     completed: 'Կայացած',
@@ -946,10 +982,19 @@ TB.i18n.register('hy', {
     registerTitle: 'Գրանցում',
     registerSub: 'Ստեղծեք հաշիվ մեկ րոպեում։',
     name: 'Անուն Ազգանուն',
+    firstName: 'Անուն',
+    lastName: 'Ազգանուն',
     email: 'Էլ․ փոստ',
     phone: 'Հեռախոս',
     password: 'Գաղտնաբառ',
+    password2: 'Կրկնեք գաղտնաբառը',
+    passwordsMatch: 'Գաղտնաբառերը համընկնում են',
+    showPassword: 'Ցույց տալ գաղտնաբառը',
+    hidePassword: 'Թաքցնել գաղտնաբառը',
+    requiredNote: '* Պարտադիր դաշտեր',
     passwordHint: 'Առնվազն 8 նիշ',
+    remember: 'Հիշել ինձ',
+    rememberHint: 'Մուտքը կպահվի այս սարքում 30 օր։ Ընդհանուր համակարգչում հանեք նշումը։',
     loginBtn: 'Մուտք գործել',
     registerBtn: 'Գրանցվել',
     noAccount: 'Չունե՞ք հաշիվ։',
@@ -1016,15 +1061,26 @@ TB.i18n.register('hy', {
     noOrders: 'Դեռ պատվերներ չկան',
     noOrdersHint: 'Առաքում ունեցող վայրի էջում կգտնեք մենյուն։',
   },
-  penalty: {
-    label: 'Տուգանք',
-    unpaidTitle: 'Չվճարված տուգանք՝ {v}',
-    unpaidText: 'Ուշ չեղարկված ամրագրման համար։ Մինչև վճարելը նոր սեղան ամրագրել հնարավոր չէ․ վճարեք վայրում կամ կապվեք վայրի հետ։',
-  },
-  penaltyStatus: {
-    unpaid: 'Չվճարված',
-    paid: 'Վճարված',
-    waived: 'Ներված',
+  deposit: {
+    label: 'Կանխավճար',
+    short: 'կանխավճար՝ {v}',
+    policy: 'Չեղարկելիս ամրագրման ժամից {h} ժամ և ավելի առաջ՝ կանխավճարն ամբողջությամբ վերադարձվում է, ավելի ուշ՝ {pct}%-ը չի վերադարձվում։',
+    bookAndPay: 'Ամրագրել և վճարել {v}',
+    payTitle: 'Վճարեք կանխավճարը',
+    holdText: 'Ամրագրումը կհաստատվի վճարելուց հետո։ Սեղանը պահվում է ձեզ համար ևս',
+    testTitle: 'Փորձնական ռեժիմ։',
+    testText: 'Իրական գումար չի գանձվում, քարտի տվյալներ պետք չեն։',
+    pay: 'Վճարել {v}',
+    payShort: 'Վճարել {v}',
+    paid: 'Կանխավճարը վճարված է։ Ամրագրումը հաստատված է։',
+    expiredText: 'Կանխավճարը ժամանակին չվճարվեց, և սեղանն ազատվեց։',
+    bookAgain: 'Ամրագրել նորից',
+    cancelFull: 'Կանխավճարը ({v}) կվերադարձվի ամբողջությամբ։',
+    cancelLate: 'Մինչև ամրագրումը {h} ժամից պակաս է մնացել․ կանխավճարի {pct}%-ը ({kept}) չի վերադարձվի։ Կվերադարձվի {refund}։',
+    cancelledRefund: 'Ամրագրումը չեղարկված է։ Վերադարձվում է {v}։',
+    lateWarning: 'Մինչև ամրագրումը {h} ժամից պակաս է մնացել․ չեղարկելու դեպքում {kept} չի վերադարձվի։',
+    partlyRefunded: '{refunded} վերադարձված, {kept} պահված (ուշ չեղարկում)',
+    state: { unpaid: '{v} · չվճարված', paid: '{v} · վճարված', refunded: '{v} · վերադարձված ամբողջությամբ' },
   },
   orderStatus: {
     new: 'Նոր',
@@ -1064,11 +1120,11 @@ TB.i18n.register('hy', {
   },
   admin: {
     title: 'Ադմինիստրատորի վահանակ',
-    tabs: { overview: 'Ամփոփում', restaurants: 'Ռեստորաններ', tables: 'Սեղաններ', bookings: 'Ամրագրումներ', menu: 'Մենյու', orders: 'Պատվերներ', penalties: 'Տուգանքներ', messages: 'Հաղորդագրություններ', users: 'Օգտատերեր' },
+    tabs: { overview: 'Ամփոփում', restaurants: 'Ռեստորաններ', tables: 'Սեղաններ', bookings: 'Ամրագրումներ', menu: 'Մենյու', orders: 'Պատվերներ', messages: 'Հաղորդագրություններ', users: 'Օգտատերեր' },
     stats: {
       newOrders: 'Նոր պատվերներ',
       newMessages: 'Նոր հաղորդագրություններ',
-      unpaidPenalties: 'Չվճարված տուգանքներ',
+      depositsKept: 'Պահված կանխավճարներ',
       todayBookings: 'Այսօրվա ամրագրումներ',
       todayGuests: 'Այսօրվա հյուրեր',
       upcoming: 'Առաջիկա ամրագրումներ',
@@ -1110,6 +1166,8 @@ TB.i18n.register('hy', {
       allStatuses: 'Բոլոր կարգավիճակները',
       search: 'Կոդ, անուն կամ հեռախոս',
       count: ({ n }) => `Ընդամենը՝ ${n}`,
+      deleteTitle: 'Ջնջե՞լ ամրագրումը',
+      deleteText: ({ code, name }) => `${code} ամրագրումը (${name}) ընդմիշտ կջնջվի, և այն հնարավոր չի լինի վերականգնել։ Եթե պետք է միայն չեղարկել, փոխեք կարգավիճակը «Չեղարկված»-ի։`,
     },
     users: {
       role: 'Դեր',
@@ -1141,8 +1199,8 @@ TB.i18n.register('hy', {
       active: 'Ցուցադրել կայքում և թույլատրել ամրագրում',
       restaurant: 'Վայր',
       delivery: 'Առաքում (մենյուից պատվեր տնով)',
-      cancelFee: 'Ուշ չեղարկման տուգանք (֏)',
-      cancelFeeHint: 'Եթե հաճախորդը չեղարկում է ամրագրման ժամից {h} ժամից պակաս առաջ։ 0 = առանց տուգանքի։',
+      deposit: 'Կանխավճար ամրագրման համար (֏)',
+      depositHint: 'Ամրագրումը հաստատվում է կանխավճարը վճարելուց հետո (սեղանը պահվում է {m} րոպե)։ Չեղարկում ամրագրման ժամից {h}+ ժամ առաջ՝ 100% վերադարձ, ավելի ուշ՝ {pct}%-ը պահվում է։ 0 = առանց կանխավճարի։',
     },
     menu: {
       add: 'Ավելացնել ուտեստ',
@@ -1158,17 +1216,6 @@ TB.i18n.register('hy', {
       deleteText: 'Ուտեստը կհեռացվի մենյուից։ Արդեն արված պատվերները չեն փոխվի։',
       deliveryOn: 'Առաքում',
       deliveryOff: 'Այս վայրի համար առաքումն անջատված է։ Միացրեք այն «Ռեստորաններ» բաժնում՝ վայրը խմբագրելով, որ մենյուն երևա կայքում։',
-    },
-    penalties: {
-      hint: 'Գրանցվում են, երբ հաճախորդը չեղարկում է ամրագրման ժամից {h} ժամից պակաս առաջ (եթե վայրի համար տուգանք է սահմանված)։ Չվճարված տուգանքով հաճախորդը նոր ամրագրում չի կարող անել։',
-      unpaidTotal: 'Ընդամենը չվճարված՝ {v}',
-      date: 'Ամսաթիվ',
-      amount: 'Գումար',
-      markPaid: 'Վճարված է',
-      waive: 'Ներել',
-      reopen: 'Վերաբացել',
-      empty: 'Տուգանքներ չկան',
-      feeShort: 'տուգանք՝ {v}',
     },
     messages: {
       empty: 'Հաղորդագրություններ չկան',
@@ -1203,6 +1250,7 @@ TB.i18n.register('hy', {
     email_taken: 'Այս էլ․ փոստով հաշիվ արդեն կա',
     phone_invalid: 'Մուտքագրեք հայկական համար՝ +374 XX XXX XXX',
     password_short: 'Գաղտնաբառը պետք է լինի առնվազն 8 նիշ',
+    password_mismatch: 'Գաղտնաբառերը չեն համընկնում',
     date_invalid: 'Սխալ ամսաթիվ',
     date_past: 'Ամսաթիվն արդեն անցել է',
     date_far: 'Կարելի է ամրագրել առավելագույնը 60 օր առաջ',
@@ -1217,8 +1265,10 @@ TB.i18n.register('hy', {
   },
   errors: {
     too_many_messages: 'Դուք արդեն ուղարկել եք մի քանի հաղորդագրություն։ Փորձեք մեկ ժամից կամ զանգահարեք մեզ։',
+    payments_unavailable: 'Առցանց վճարումը դեռ միացված չէ',
+    not_payable: 'Այս ամրագրման համար վճարում պետք չէ',
+    hold_expired: 'Վճարման ժամկետն անցել է, և սեղանն ազատվել է։ Ամրագրեք նորից։',
     cart_empty: 'Զամբյուղը դատարկ է',
-    unpaid_penalty: 'Դուք ունեք չվճարված տուգանք։ Նոր ամրագրում հնարավոր է այն վճարելուց հետո։',
     qty_invalid: 'Չափազանց մեծ քանակ',
     no_delivery: 'Այս վայրը հիմա առաքում չունի',
     item_unavailable: 'Ուտեստներից մեկն այլևս հասանելի չէ։ Թարմացրեք զամբյուղը։',
@@ -1244,6 +1294,7 @@ TB.i18n.register('hy', {
     storage_full: 'Պահոցը լցված է։ Փորձեք ավելի փոքր նկար։',
     storage_unavailable: 'Բրաուզերի պահոցը հասանելի չէ (գուցե գաղտնի ռեժիմ է)',
     server_unavailable: 'Սերվերը հասանելի չէ։ Համոզվեք, որ այն աշխատում է (npm start), և թարմացրեք էջը։',
+    server_busy: 'Սերվերը զբաղված է։ Փորձեք մի քանի վայրկյանից։',
     crypto_unavailable: 'Բրաուզերը չի աջակցում անվտանգ գաղտնաբառի մշակմանը',
   },
 });
@@ -1401,7 +1452,6 @@ TB.site = {
     R('PUT', '/me', 'updateProfile', body),
     R('GET', '/me/bookings', 'myBookings'),
     R('GET', '/me/orders', 'myOrders'),
-    R('GET', '/me/penalties', 'myPenalties'),
 
     // ----- restaurants -----
     R('GET', '/restaurants', 'listRestaurants', query),
@@ -1421,6 +1471,7 @@ TB.site = {
     R('POST', '/bookings', 'createBooking', body, { status: 201 }),
     R('GET', '/bookings/:id', 'getBooking', id),
     R('POST', '/bookings/:id/cancel', 'cancelBooking', id),
+    R('POST', '/bookings/:id/pay', 'payDeposit', id),
     R('POST', '/orders', 'createOrder', body, { status: 201 }),
     R('GET', '/orders/:id', 'getOrder', id),
     R('POST', '/orders/:id/cancel', 'cancelOrder', id),
@@ -1454,11 +1505,10 @@ TB.site = {
 
     R('GET', '/admin/bookings', 'admin.bookings', query),
     R('PUT', '/admin/bookings/:id/status', 'admin.setBookingStatus', idAnd('status')),
+    R('DELETE', '/admin/bookings/:id', 'admin.deleteBooking', id),
     R('GET', '/admin/users', 'admin.users', query),
     R('PUT', '/admin/users/:id/blocked', 'admin.setUserBlocked', idAnd('blocked', (v) => v === true || v === 'true')),
     R('DELETE', '/admin/users/:id', 'admin.deleteUser', id),
-    R('GET', '/admin/penalties', 'admin.penalties', query),
-    R('PUT', '/admin/penalties/:id/status', 'admin.setPenaltyStatus', idAnd('status')),
     R('GET', '/admin/orders', 'admin.orders', query),
     R('PUT', '/admin/orders/:id/status', 'admin.setOrderStatus', idAnd('status')),
     R('GET', '/admin/messages', 'admin.messages'),
@@ -1510,11 +1560,17 @@ TB.site = {
   // ---------- the token ----------
   const TOKEN_KEY = 'tablebook.token';
   const SESSION_SIGNAL = 'tablebook.session'; // other tabs re-render when this changes (app.js)
+  // "Remember me": the token stays in localStorage (kept after the browser is closed); without it,
+  // in sessionStorage (the browser forgets it on closing)
   const token = {
-    get() { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
-    set(t) {
+    get() {
+      try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+    },
+    set(t, remember = true) {
       try {
-        if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+        if (t) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
         localStorage.setItem(SESSION_SIGNAL, String(Date.now()));
       } catch { /* storage unavailable: signed in for this page only */ }
     },
@@ -1559,7 +1615,7 @@ TB.site = {
     if (fn === 'logout') token.set(null); // signed out here even if the server could not be told
     if (body && body.error) throw new AppError(body.error.code || 'unknown', body.error.extra);
     if (!res.ok || !body) throw new AppError(res.status === 413 ? 'storage_full' : 'unknown');
-    if (body.token) token.set(body.token); // login / confirmed registration
+    if (body.token) token.set(body.token, body.remember !== false); // login / confirmed registration
     // The server no longer accepts this token (expired, revoked, account blocked): forget it
     else if (fn === 'me' && body.data === null && sent && token.get() === sent) token.set(null);
     return body.data;
@@ -1750,8 +1806,38 @@ TB.site = {
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     arrowLeft: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
     scooter: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l2-6H14M14 6h2.5l2.5 5M3 13.5h7l1.5 3.5"/><path d="M4 9h5v4.5"/></svg>',
+    eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    eyeOff: '<svg viewBox="0 0 24 24"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.7 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   };
   const icon = (name, cls = 'ic') => `<span class="${cls}" aria-hidden="true">${icons[name] || ''}</span>`;
+
+  // ---------- show / hide password ----------
+  // Adds an eye button inside every password field under `root`: shows what was typed, and hides it again
+  function passwordToggles(root) {
+    root.querySelectorAll('input[type="password"]').forEach((input) => {
+      const wrap = document.createElement('span');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle';
+      const update = () => {
+        const shown = input.type === 'text';
+        btn.innerHTML = icons[shown ? 'eyeOff' : 'eye'];
+        btn.setAttribute('aria-label', t(shown ? 'auth.hidePassword' : 'auth.showPassword'));
+        btn.title = btn.getAttribute('aria-label');
+        btn.setAttribute('aria-pressed', String(shown));
+      };
+      btn.addEventListener('click', () => {
+        input.type = input.type === 'password' ? 'text' : 'password';
+        update();
+        input.focus();
+      });
+      wrap.appendChild(btn);
+      update();
+    });
+  }
 
   // ---------- custom dropdown ----------
   // Native <select> popups can't be styled (white list on most devices), so the select stays in the
@@ -1851,7 +1937,7 @@ TB.site = {
     return api;
   }
 
-  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons };
+  TB.ui = { enhanceSelect, toast, errorText, showError, clearErrors, busy, openModal, closeModal, confirmDialog, img, statusBadge, empty, icon, icons, passwordToggles };
 })(window.TB);
 
 </script>
@@ -2147,9 +2233,8 @@ TB.site = {
             </div>
             <!-- Always visible: the button stays disabled (with a hint above it) until a time and table are chosen -->
             <div class="summary" id="summary"></div>
-            ${r.cancelFee ? `<p class="hint cancel-policy">${esc(t('booking.cancelPolicy', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(r.cancelFee) }))}</p>` : ''}
             ${user
-              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(t('booking.submit'))}</button>`
+              ? `<button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBtn" disabled>${esc(r.deposit ? t('deposit.bookAndPay', { v: fmt.money(r.deposit) }) : t('booking.submit'))}</button>`
               : `<a class="btn btn-primary btn-block btn-lg" id="loginToBook" href="#/login">${esc(t('booking.loginToBook'))}</a>
                  <p class="muted center small">${esc(t('booking.loginHint'))}</p>`}
           </form>`}
@@ -2167,11 +2252,6 @@ TB.site = {
 
     if (r.tableCount === 0) return;
     const form = document.getElementById('bookForm');
-    // Unpaid penalty: booking is blocked until the venue marks it paid — say so before the customer fills the form
-    if (user) {
-      const notice = TB.penaltyNotice(await TB.api.myPenalties());
-      if (notice && ctx.isCurrent()) form.insertAdjacentHTML('beforebegin', notice);
-    }
 
     function renderDays() {
       const chips = [];
@@ -2244,17 +2324,27 @@ TB.site = {
       renderSummary();
     }
 
+    // Cancellation rules shown in the summary box, under the booking details
+    function policyHtml() {
+      const keep = Math.round((r.deposit || 0) * TB.api.LATE_CANCEL_KEEP_PCT / 100);
+      const rules = r.deposit
+        ? [t('booking.remind.early', { h: TB.api.LATE_CANCEL_HOURS }), t('booking.remind.late', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT, v: fmt.money(keep) })]
+        : [t('booking.remind.free')];
+      return `<div class="summary-policy"><strong>${esc(t('booking.remind.rulesTitle'))}</strong><ul>${rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    }
+
     function renderSummary() {
       const tb = state.time ? state.tables.find((x) => x.id === state.tableId) : null;
       const box = document.getElementById('summary');
-      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>`; }
+      if (!tb) { box.innerHTML = `<p class="muted small">${esc(t(state.time ? 'booking.pickTable' : 'booking.pickTime'))}</p>${policyHtml()}`; }
       else {
         box.innerHTML = `<dl>
           <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</dd></div>
           <div><dt>${esc(t('booking.time'))}</dt><dd>${esc(state.time)}–${esc(U.fromMin((U.toMin(state.time) + r.durationMin) % 1440))}</dd></div>
           <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: state.guests }))}</dd></div>
           <div><dt>${esc(t('booking.table'))}</dt><dd>${esc(t('booking.tableN', { n: tb.label }))}, ${esc(t('zone.' + tb.zone))}</dd></div>
-        </dl>`;
+          ${r.deposit ? `<div><dt>${esc(t('deposit.label'))}</dt><dd>${esc(fmt.money(r.deposit))}</dd></div>` : ''}
+        </dl>${policyHtml()}`;
       }
       const btn = document.getElementById('submitBtn');
       if (btn) btn.disabled = !tb;
@@ -2300,12 +2390,54 @@ TB.site = {
       }
     });
 
+    // Before the booking is made: summary + the cancellation rules, confirmed by the customer
+    function confirmBooking() {
+      const tb = state.tables.find((x) => x.id === state.tableId);
+      const keep = Math.round((r.deposit || 0) * TB.api.LATE_CANCEL_KEEP_PCT / 100);
+      const startsAt = new Date(state.date + 'T' + state.time).getTime();
+      const lateFromStart = r.deposit && startsAt - Date.now() < TB.api.LATE_CANCEL_HOURS * 3600000;
+      const rules = r.deposit
+        ? [
+          t('booking.remind.deposit', { v: fmt.money(r.deposit), m: TB.api.HOLD_MINUTES }),
+          t('booking.remind.early', { h: TB.api.LATE_CANCEL_HOURS }),
+          t('booking.remind.late', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT, v: fmt.money(keep) }),
+          t('booking.remind.venue'),
+        ]
+        : [t('booking.remind.free')];
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (v) => { if (!done) { done = true; ui.closeModal(); resolve(v); } };
+        const modal = ui.openModal({
+          title: t('booking.remind.title'),
+          size: 'modal-sm',
+          body: `<div class="summary"><dl>
+              <div><dt>${esc(t('booking.place'))}</dt><dd>${esc(r.name)}</dd></div>
+              <div><dt>${esc(t('booking.date'))}</dt><dd>${esc(fmt.date(state.date, { weekday: 'short', day: 'numeric', month: 'long' }))}, ${esc(state.time)}</dd></div>
+              <div><dt>${esc(t('booking.guests'))}</dt><dd>${esc(t('booking.guestsN', { n: state.guests }))}${tb ? ' · ' + esc(t('booking.tableN', { n: tb.label })) : ''}</dd></div>
+            </dl></div>
+            <div class="remind">
+              <strong>${esc(t('booking.remind.rulesTitle'))}</strong>
+              <ul>${rules.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+              ${lateFromStart ? `<p class="deposit-warn">${esc(t('booking.remind.alreadyLate', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(keep) }))}</p>` : ''}
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-ghost" data-no>${esc(t('common.back'))}</button>
+              <button class="btn btn-primary" data-yes>${esc(r.deposit ? t('booking.remind.confirmPay') : t('booking.remind.confirm'))}</button>
+            </div>`,
+        });
+        modal.querySelector('[data-yes]').addEventListener('click', () => finish(true));
+        modal.querySelector('[data-no]').addEventListener('click', () => finish(false));
+        document.querySelectorAll('#modalRoot [data-close]').forEach((el) => el.addEventListener('click', () => finish(false)));
+      });
+    }
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!user) return;
       const btn = document.getElementById('submitBtn');
       ui.clearErrors(form);
       const data = TB.util.formData(form);
+      if (!(await confirmBooking())) return;
       try {
         // The booking is saved as confirmed only after the API re-checks the table inside a lock.
         const b = await ui.busy(btn, () => TB.api.createBooking({
@@ -2365,6 +2497,18 @@ TB.site = {
     </div>`;
   }
 
+  // ---- "Remember me": let the browser offer the saved login ----
+  // The form stays empty; the app never stores the password. When "Remember me" is checked we ask the
+  // browser (Chrome/Edge) to save the login, and it then suggests it when you click the email field.
+  async function rememberLogin(form) {
+    if (!form.remember.checked || !('PasswordCredential' in window) || !navigator.credentials || !window.isSecureContext) return;
+    try {
+      await navigator.credentials.store(new window.PasswordCredential({
+        id: form.email.value.trim().toLowerCase(), password: form.password.value,
+      }));
+    } catch { /* the user declined or the browser doesn't allow it */ }
+  }
+
   TB.views.login = async (ctx) => {
     if (ctx.user) return ctx.go(nextPath(ctx));
     const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
@@ -2378,16 +2522,23 @@ TB.site = {
           <label class="label" for="password">${esc(t('auth.password'))}</label>
           <input class="input" id="password" name="password" type="password" autocomplete="current-password" required>
         </div>
+        <label class="remember">
+          <input type="checkbox" name="remember" checked>
+          <span>${esc(t('auth.remember'))}</span>
+        </label>
+        <small class="hint remember-hint">${esc(t('auth.rememberHint'))}</small>
         <button class="btn btn-primary btn-block btn-lg" type="submit">${esc(t('auth.loginBtn'))}</button>
       </form>`,
     `${esc(t('auth.noAccount'))} <a href="#/register${nextQs}">${esc(t('auth.registerLink'))}</a>`);
 
     const form = document.getElementById('authForm');
+    ui.passwordToggles(form);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       ui.clearErrors(form);
       try {
-        const u = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.login(TB.util.formData(form)));
+        const u = await ui.busy(form.querySelector('[type=submit]'), () => TB.api.login({ ...TB.util.formData(form), remember: form.remember.checked }));
+        rememberLogin(form);
         ui.toast(t('auth.welcome', { name: u.name }), 'success');
         ctx.go(nextPath(ctx));
       } catch (err) { ui.showError(err, form); }
@@ -2401,28 +2552,55 @@ TB.site = {
     const nextQs = ctx.query.get('next') ? '?next=' + encodeURIComponent(ctx.query.get('next')) : '';
     ctx.main.innerHTML = shell(t('auth.registerTitle'), t('auth.registerSub'), `
       <form id="authForm" novalidate>
-        <div class="field">
-          <label class="label" for="name">${esc(t('auth.name'))}</label>
-          <input class="input" id="name" name="name" autocomplete="name" required>
+        <div class="field-row">
+          <div class="field">
+            <label class="label" for="firstName">${esc(t('auth.firstName'))} <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="firstName" name="firstName" autocomplete="given-name" maxlength="40" required>
+          </div>
+          <div class="field">
+            <label class="label" for="lastName">${esc(t('auth.lastName'))} <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="lastName" name="lastName" autocomplete="family-name" maxlength="40" required>
+          </div>
         </div>
         <div class="field">
-          <label class="label" for="email">${esc(t('auth.email'))}</label>
+          <label class="label" for="email">${esc(t('auth.email'))} <span class="req" aria-hidden="true">*</span></label>
           <input class="input" id="email" name="email" type="email" autocomplete="email" required>
         </div>
         <div class="field">
-          <label class="label" for="phone">${esc(t('auth.phone'))}</label>
+          <label class="label" for="phone">${esc(t('auth.phone'))} <span class="req" aria-hidden="true">*</span></label>
           <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+374 XX XXX XXX" required>
         </div>
         <div class="field">
-          <label class="label" for="password">${esc(t('auth.password'))}</label>
+          <label class="label" for="password">${esc(t('auth.password'))} <span class="req" aria-hidden="true">*</span></label>
           <input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
           <small class="hint">${esc(t('auth.passwordHint'))}</small>
         </div>
+        <div class="field">
+          <label class="label" for="password2">${esc(t('auth.password2'))} <span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="password2" name="password2" type="password" autocomplete="new-password" required>
+          <small class="hint pw-match" id="pwMatch" hidden></small>
+        </div>
+        <p class="muted small">${esc(t('auth.requiredNote'))}</p>
         <button class="btn btn-primary btn-block btn-lg" type="submit">${esc(t('auth.registerBtn'))}</button>
       </form>`,
     `${esc(t('auth.haveAccount'))} <a href="#/login${nextQs}">${esc(t('auth.loginLink'))}</a>`);
 
     const form = document.getElementById('authForm');
+    ui.passwordToggles(form);
+    // While typing the repeated password, say whether the two match
+    const match = document.getElementById('pwMatch');
+    const checkMatch = () => {
+      // Typing again replaces an error left by the last submit, so the message isn't shown twice
+      const field = form.password2.closest('.field');
+      field.classList.remove('has-error');
+      field.querySelectorAll('.field-error').forEach((e) => e.remove());
+      const a = form.password.value, b = form.password2.value;
+      match.hidden = !b;
+      match.textContent = t(a === b ? 'auth.passwordsMatch' : 'validation.password_mismatch');
+      match.classList.toggle('ok', a === b);
+    };
+    form.password.addEventListener('input', checkMatch);
+    form.password2.addEventListener('input', checkMatch);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       ui.clearErrors(form);
@@ -2507,40 +2685,37 @@ TB.site = {
           <span class="code" title="${esc(t('booking.code'))}">${esc(b.code)}</span>
           <span class="booking-actions">
             <a class="btn btn-ghost btn-sm" href="#/booking/${esc(b.id)}">${esc(t('common.details'))}</a>
-            ${b.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel="${esc(b.id)}" data-fee="${esc(b.cancelFeeNow)}">${esc(t('booking.cancel'))}</button>` : ''}
+            ${b.awaitingPayment ? `<a class="btn btn-primary btn-sm" href="#/booking/${esc(b.id)}">${esc(t('deposit.payShort', { v: fmt.money(b.deposit.amount) }))}</a>` : ''}
+            ${b.canCancel ? `<button class="btn btn-danger-ghost btn-sm" data-cancel="${esc(b.id)}" data-keep="${esc(b.cancelKeepNow)}" data-paid="${esc(paidDeposit(b))}">${esc(t('booking.cancel'))}</button>` : ''}
           </span>
         </div>
       </div>
     </article>`;
   }
 
-  // `fee` > 0: cancelling now is late and the venue's penalty goes on the customer's account
-  async function cancelFlow(id, after, fee) {
-    fee = Number(fee) || 0;
-    const ok = await ui.confirmDialog({
-      title: t('booking.cancelTitle'),
-      text: fee ? t('booking.cancelLateText', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(fee) }) : t('booking.cancelText'),
-      confirm: fee ? t('booking.cancelLateConfirm', { v: fmt.money(fee) }) : t('booking.cancelConfirm'),
-      danger: true,
-    });
+  const paidDeposit = (b) => (b.deposit && b.deposit.status === 'paid' ? b.deposit.amount : 0);
+
+  // What a deposit looks like for the customer, e.g. "5 000 ֏ · paid" or "3 500 ֏ refunded, 1 500 ֏ kept"
+  function depositText(d) {
+    if (d.status === 'partially_refunded') return t('deposit.partlyRefunded', { refunded: fmt.money(d.refunded), kept: fmt.money(d.kept) });
+    return t('deposit.state.' + d.status, { v: fmt.money(d.amount) });
+  }
+
+  // `keep`: part of the paid deposit the venue keeps if cancelled now (late); `paid`: the paid deposit
+  async function cancelFlow(id, after, keep = 0, paid = 0) {
+    keep = Number(keep) || 0; paid = Number(paid) || 0;
+    const text = keep
+      ? t('deposit.cancelLate', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT, kept: fmt.money(keep), refund: fmt.money(paid - keep) })
+      : paid ? t('deposit.cancelFull', { v: fmt.money(paid) }) : t('booking.cancelText');
+    const ok = await ui.confirmDialog({ title: t('booking.cancelTitle'), text, confirm: t('booking.cancelConfirm'), danger: true });
     if (!ok) return;
     try {
       const b = await TB.api.cancelBooking(id);
-      ui.toast(b.penalty ? t('booking.cancelledWithPenalty', { v: fmt.money(b.penalty.amount) }) : t('booking.cancelled'), b.penalty ? 'warn' : 'success', 5000);
+      const d = b.deposit;
+      ui.toast(d && d.refunded !== undefined ? t('deposit.cancelledRefund', { v: fmt.money(d.refunded) }) : t('booking.cancelled'), 'success', 5000);
       after();
     } catch (err) { ui.showError(err); }
   }
-
-  // Unpaid penalties banner: shown on the account page and the restaurant booking panel
-  function penaltyNotice(list) {
-    const unpaid = list.filter((p) => p.status === 'unpaid');
-    if (!unpaid.length) return '';
-    const total = unpaid.reduce((n, p) => n + p.amount, 0);
-    return `<div class="notice penalty-notice"><strong>${esc(t('penalty.unpaidTitle', { v: fmt.money(total) }))}</strong>
-      <div>${esc(t('penalty.unpaidText'))}</div>
-      <ul>${unpaid.map((p) => `<li>${esc(p.restaurantName)} · <span class="code">${esc(p.bookingCode)}</span> · ${esc(fmt.money(p.amount))}</li>`).join('')}</ul></div>`;
-  }
-  TB.penaltyNotice = penaltyNotice;
 
   TB.views.account = async (ctx) => {
     let tab = ['history', 'orders'].includes(ctx.query.get('tab')) ? ctx.query.get('tab') : 'upcoming';
@@ -2554,7 +2729,6 @@ TB.site = {
           </div>
           <button class="btn btn-ghost" id="editProfile">${ui.icon('edit')}${esc(t('account.editProfile'))}</button>
         </div>
-        <div id="penalties"></div>
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="upcoming"></button>
           <button class="tab" role="tab" data-tab="history"></button>
@@ -2564,11 +2738,11 @@ TB.site = {
       </div>`;
 
     async function refresh() {
-      const [all, orders, fines] = await Promise.all([TB.api.myBookings(), TB.api.myOrders(), TB.api.myPenalties()]);
+      const [all, orders] = await Promise.all([TB.api.myBookings(), TB.api.myOrders()]);
       if (!ctx.isCurrent()) return;
-      document.getElementById('penalties').innerHTML = penaltyNotice(fines);
-      const upcoming = all.filter((b) => b.status === 'confirmed' && b.upcoming);
-      const history = all.filter((b) => !(b.status === 'confirmed' && b.upcoming)).reverse();
+      const active = (b) => (b.status === 'confirmed' || b.status === 'pending_payment') && b.upcoming;
+      const upcoming = all.filter(active);
+      const history = all.filter((b) => !active(b)).reverse();
       const counts = { upcoming: upcoming.length, history: history.length, orders: orders.length };
       U.$$('.tab', ctx.main).forEach((el) => {
         const on = el.dataset.tab === tab;
@@ -2595,7 +2769,7 @@ TB.site = {
     });
     document.getElementById('list').addEventListener('click', (e) => {
       const b = e.target.closest('[data-cancel]');
-      if (b) cancelFlow(b.dataset.cancel, refresh, b.dataset.fee);
+      if (b) cancelFlow(b.dataset.cancel, refresh, b.dataset.keep, b.dataset.paid);
       const o = e.target.closest('[data-cancel-order]');
       if (o) TB.delivery.cancelOrderFlow(o.dataset.cancelOrder, refresh);
     });
@@ -2604,8 +2778,10 @@ TB.site = {
         title: t('account.editProfile'),
         size: 'modal-sm',
         body: `<form id="profileForm" novalidate>
-          <div class="field"><label class="label" for="pName">${esc(t('auth.name'))}</label>
-            <input class="input" id="pName" name="name" value="${esc(user.name)}" required></div>
+          <div class="field"><label class="label" for="pFirst">${esc(t('auth.firstName'))} <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="pFirst" name="firstName" value="${esc(user.firstName)}" autocomplete="given-name" maxlength="40" required></div>
+          <div class="field"><label class="label" for="pLast">${esc(t('auth.lastName'))} <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="pLast" name="lastName" value="${esc(user.lastName)}" autocomplete="family-name" maxlength="40" required></div>
           <div class="field"><label class="label" for="pPhone">${esc(t('auth.phone'))}</label>
             <input class="input" id="pPhone" name="phone" type="tel" value="${esc(U.formatPhone(user.phone))}" required></div>
           <div class="field"><span class="label">${esc(t('auth.email'))}</span><div class="muted">${esc(user.email)}</div></div>
@@ -2634,6 +2810,7 @@ TB.site = {
       if (!ctx.isCurrent()) return;
       const r = b.restaurant || { name: '—', address: '', city: '' };
       const confirmed = b.status === 'confirmed';
+      const waiting = b.awaitingPayment;
       const fresh = ctx.query.get('new') !== null || (Date.now() - new Date(b.createdAt).getTime() < 60000);
       ctx.main.innerHTML = `
         <div class="container section narrow">
@@ -2641,10 +2818,18 @@ TB.site = {
           <div class="card confirm-card">
             <div class="confirm-head status-${esc(b.status)}">
               ${confirmed ? `<div class="confirm-icon">${ui.icons.check}</div>` : ''}
-              <h1>${esc(confirmed ? (fresh && b.upcoming ? t('booking.confirmedTitle') : t('booking.detailsTitle')) : t('booking.detailsTitle'))}</h1>
+              <h1>${esc(waiting ? t('deposit.payTitle') : confirmed ? (fresh && b.upcoming ? t('booking.confirmedTitle') : t('booking.detailsTitle')) : t('booking.detailsTitle'))}</h1>
               <div>${ui.statusBadge(confirmed && !b.upcoming ? 'past' : b.status)}</div>
               ${confirmed && fresh && b.upcoming ? `<p class="muted">${esc(t('booking.confirmedText'))}</p>` : ''}
+              ${b.status === 'expired' ? `<p class="muted">${esc(t('deposit.expiredText'))} <a href="#/r/${esc(r.id)}">${esc(t('deposit.bookAgain'))}</a></p>` : ''}
             </div>
+            ${waiting ? `<div class="pay-box">
+              <div class="pay-amount"><span class="muted small">${esc(t('deposit.label'))}</span><strong>${esc(fmt.money(b.deposit.amount))}</strong></div>
+              <p>${esc(t('deposit.holdText'))} <strong id="holdLeft"></strong></p>
+              <p class="muted small">${esc(t('deposit.policy', { h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT }))}</p>
+              <div class="notice code-test"><strong>${esc(t('deposit.testTitle'))}</strong> ${esc(t('deposit.testText'))}</div>
+              <button class="btn btn-primary btn-block btn-lg" id="payBtn">${esc(t('deposit.pay', { v: fmt.money(b.deposit.amount) }))}</button>
+            </div>` : ''}
             <div class="confirm-code">
               <span class="muted small">${esc(t('booking.code'))}</span>
               <strong>${esc(b.code)}</strong>
@@ -2657,9 +2842,9 @@ TB.site = {
               <div><dt>${esc(t('booking.table'))}</dt><dd>${b.table ? esc(t('booking.tableN', { n: b.table.label }) + ', ' + t('zone.' + b.table.zone) + ' · ' + t('booking.seats', { n: b.table.seats })) : '—'}</dd></div>
               <div><dt>${esc(t('booking.contact'))}</dt><dd>${esc(b.name)}<br><span class="muted">${esc(U.formatPhone(b.phone))}</span></dd></div>
               ${b.note ? `<div class="span2"><dt>${esc(t('booking.note'))}</dt><dd>${esc(b.note)}</dd></div>` : ''}
+              ${b.deposit ? `<div class="span2"><dt>${esc(t('deposit.label'))}</dt><dd>${esc(depositText(b.deposit))}</dd></div>` : ''}
+              ${b.canCancel && b.cancelKeepNow ? `<div class="span2"><dt>${esc(t('booking.cancel'))}</dt><dd class="deposit-warn">${esc(t('deposit.lateWarning', { h: TB.api.LATE_CANCEL_HOURS, kept: fmt.money(b.cancelKeepNow) }))}</dd></div>` : ''}
               ${b.status === 'cancelled' && b.cancelledAt ? `<div class="span2"><dt>${esc(t('booking.cancelledAt'))}</dt><dd>${esc(fmt.dateTime(b.cancelledAt))}${b.cancelledBy === 'admin' ? ' · ' + esc(t('booking.byVenue')) : ''}</dd></div>` : ''}
-              ${b.penalty ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd>${esc(fmt.money(b.penalty.amount))} · ${esc(t('penaltyStatus.' + b.penalty.status))}</dd></div>` : ''}
-              ${b.canCancel && b.cancelFeeNow ? `<div class="span2"><dt>${esc(t('penalty.label'))}</dt><dd class="penalty-warn">${esc(t('booking.lateWarning', { h: TB.api.LATE_CANCEL_HOURS, v: fmt.money(b.cancelFeeNow) }))}</dd></div>` : ''}
             </dl>
             <div class="confirm-actions">
               ${r.phone ? `<a class="btn btn-ghost" href="tel:${esc(r.phone)}">${ui.icon('phone')}${esc(t('booking.callVenue'))}</a>` : ''}
@@ -2668,8 +2853,31 @@ TB.site = {
           </div>
         </div>`;
       const c = document.getElementById('cancelBtn');
-      if (c) c.addEventListener('click', () => cancelFlow(b.id, draw, b.cancelFeeNow));
+      if (c) c.addEventListener('click', () => cancelFlow(b.id, draw, b.cancelKeepNow, paidDeposit(b)));
+      const pay = document.getElementById('payBtn');
+      if (pay) {
+        pay.addEventListener('click', async () => {
+          try {
+            await ui.busy(pay, () => TB.api.payDeposit(b.id));
+            ui.toast(t('deposit.paid'), 'success', 5000);
+            draw();
+          } catch (err) { ui.showError(err); draw(); }
+        });
+        // Countdown of the table hold; when it runs out the booking expires and the table is freed
+        const ends = Date.now() + b.holdSecondsLeft * 1000;
+        const tick = () => {
+          const left = Math.max(0, Math.round((ends - Date.now()) / 1000));
+          const el = document.getElementById('holdLeft');
+          if (el) el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+          if (!left) { clearInterval(timer); draw(); }
+        };
+        clearInterval(timer);
+        timer = setInterval(tick, 1000);
+        tick();
+      }
     }
+    let timer = 0;
+    ctx.onCleanup(() => clearInterval(timer));
     ctx.onData(() => draw().catch(() => {}));
     await draw();
   };
@@ -2685,7 +2893,7 @@ TB.site = {
   const A = () => TB.api.admin;
   TB.views = TB.views || {};
 
-  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'penalties', 'messages', 'users'];
+  const TABS = ['overview', 'restaurants', 'tables', 'bookings', 'menu', 'orders', 'messages', 'users'];
 
   TB.views.admin = async (ctx) => {
     const tab = TABS.includes(ctx.params[0]) ? ctx.params[0] : 'overview';
@@ -2719,7 +2927,7 @@ TB.site = {
         ${stat(t('admin.stats.todayBookings'), s.todayBookings, 'stat-accent')}
         ${stat(t('admin.stats.newOrders'), s.newOrders, s.newOrders ? 'stat-accent' : '')}
         ${stat(t('admin.stats.newMessages'), s.newMessages, s.newMessages ? 'stat-accent' : '')}
-        <div class="card stat"><span class="muted small">${esc(t('admin.stats.unpaidPenalties'))}</span><strong>${esc(fmt.money(s.unpaidPenalties))}</strong></div>
+        <div class="card stat"><span class="muted small">${esc(t('admin.stats.depositsKept'))}</span><strong>${esc(fmt.money(s.depositsKept))}</strong></div>
         ${stat(t('admin.stats.todayGuests'), s.todayGuests)}
         ${stat(t('admin.stats.upcoming'), s.upcoming)}
         ${stat(t('admin.stats.cancelled'), s.cancelled)}
@@ -2747,7 +2955,7 @@ TB.site = {
               <strong>${esc(r.name)}</strong> ${r.active ? '' : `<span class="badge badge-cancelled">${esc(t('admin.hidden'))}</span>`}
               ${r.delivery ? `<span class="badge badge-confirmed">${esc(t('admin.menu.deliveryOn'))}</span>` : ''}
               <div class="muted small">${esc(t('city.' + r.city))} · ${esc(r.cuisine.map((c) => t('cuisine.' + c)).join(', '))} · ${esc(r.open)}–${esc(r.close)}</div>
-              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.cancelFee ? ` · ${esc(t('admin.penalties.feeShort', { v: fmt.money(r.cancelFee) }))}` : ''}</div>
+              <div class="muted small">${esc(t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats }))} · ${esc(fmt.money(r.avgCheck))}${r.deposit ? ` · ${esc(t('deposit.short', { v: fmt.money(r.deposit) }))}` : ''}</div>
             </div>
             <div class="row-actions">
               <a class="btn btn-ghost btn-sm" href="#/admin/tables/${esc(r.id)}">${ui.icon('table')}${esc(t('admin.tabs.tables'))}</a>
@@ -2773,7 +2981,7 @@ TB.site = {
   }
 
   function restaurantForm(r, done) {
-    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, cancelFee: 0 };
+    const v = r || { name: '', city: 'yerevan', cuisine: [], address: '', description: '', image: '', avgCheck: 8000, phone: '', open: '10:00', close: '23:00', slotMinutes: 30, durationMin: 120, active: true, delivery: true, deposit: 0 };
     const opt = (list, cur, prefix) => list.map((x) => `<option value="${x}"${String(x) === String(cur) ? ' selected' : ''}>${esc(prefix ? t(prefix + x) : x)}</option>`).join('');
     const modal = ui.openModal({
       title: r ? t('admin.restaurants.edit') : t('admin.restaurants.add'),
@@ -2796,8 +3004,8 @@ TB.site = {
           </div></div>
         <div class="field"><label class="label" for="fPhone">${esc(t('venue.phone'))}</label><input class="input" id="fPhone" name="phone" type="tel" value="${esc(v.phone ? U.formatPhone(v.phone) : '')}" placeholder="+374 XX XXX XXX"></div>
         <div class="field"><label class="label" for="fAvg">${esc(t('admin.f.avgCheck'))}</label><input class="input" id="fAvg" name="avgCheck" type="number" min="0" step="500" value="${esc(v.avgCheck)}"></div>
-        <div class="field span2" data-field="cancelFee"><label class="label" for="fFee">${esc(t('admin.f.cancelFee'))}</label><input class="input" id="fFee" name="cancelFee" type="number" min="0" step="500" value="${esc(v.cancelFee || 0)}">
-          <small class="hint">${esc(t('admin.f.cancelFeeHint', { h: TB.api.LATE_CANCEL_HOURS }))}</small></div>
+        <div class="field span2" data-field="deposit"><label class="label" for="fDeposit">${esc(t('admin.f.deposit'))}</label><input class="input" id="fDeposit" name="deposit" type="number" min="0" step="500" value="${esc(v.deposit || 0)}">
+          <small class="hint">${esc(t('admin.f.depositHint', { m: TB.api.HOLD_MINUTES, h: TB.api.LATE_CANCEL_HOURS, pct: TB.api.LATE_CANCEL_KEEP_PCT }))}</small></div>
         <div class="field"><label class="label" for="fOpen">${esc(t('admin.f.open'))}</label><input class="input" id="fOpen" name="open" type="time" value="${esc(v.open)}"></div>
         <div class="field"><label class="label" for="fClose">${esc(t('admin.f.close'))}</label><input class="input" id="fClose" name="close" type="time" value="${esc(v.close)}"></div>
         <div class="field"><label class="label" for="fSlot">${esc(t('admin.f.slot'))}</label><select class="input" id="fSlot" name="slotMinutes">${[15, 30, 60].map((m) => `<option value="${m}"${m === v.slotMinutes ? ' selected' : ''}>${esc(t('admin.f.minutes', { n: m }))}</option>`).join('')}</select></div>
@@ -2902,12 +3110,18 @@ TB.site = {
   }
 
   // ---------- bookings ----------
+  // Deposit in one line for the admin, e.g. "5 000 ֏ · paid" or "3 500 ֏ refunded / 1 500 ֏ kept"
+  function depositShort(d) {
+    if (d.status === 'partially_refunded') return t('deposit.partlyRefunded', { refunded: fmt.money(d.refunded), kept: fmt.money(d.kept) });
+    return t('deposit.state.' + d.status, { v: fmt.money(d.amount) });
+  }
+
   function bookingsTable(list, actions = true) {
     return `<div class="table-wrap"><table class="data">
       <thead><tr>
         <th>${esc(t('booking.code'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.date'))}</th>
-        <th>${esc(t('booking.guests'))}</th><th>${esc(t('booking.table'))}</th><th>${esc(t('booking.contact'))}</th><th>${esc(t('admin.bookings.status'))}</th>
-        ${actions ? '<th></th>' : ''}
+        <th>${esc(t('booking.guests'))}</th><th>${esc(t('booking.table'))}</th><th>${esc(t('booking.contact'))}</th><th>${esc(t('deposit.label'))}</th><th>${esc(t('admin.bookings.status'))}</th>
+        ${actions ? '<th></th><th></th>' : ''}
       </tr></thead>
       <tbody>${list.map((b) => `<tr>
         <td><span class="code">${esc(b.code)}</span></td>
@@ -2916,10 +3130,12 @@ TB.site = {
         <td>${esc(b.guests)}</td>
         <td>${esc(b.table ? b.table.label : '—')}</td>
         <td>${esc(b.name)}<br><a class="muted small" href="tel:${esc(b.phone)}">${esc(U.formatPhone(b.phone))}</a>${b.note ? `<div class="note small" title="${esc(b.note)}">“${esc(b.note)}”</div>` : ''}</td>
+        <td class="small">${b.deposit ? esc(depositShort(b.deposit)) : '—'}</td>
         <td>${ui.statusBadge(b.status)}</td>
         ${actions ? `<td><select class="input input-sm" data-status="${esc(b.id)}" aria-label="${esc(t('admin.bookings.status'))}">
-          ${TB.api.STATUSES.map((s) => `<option value="${s}"${s === b.status ? ' selected' : ''}>${esc(t('status.' + s))}</option>`).join('')}
-        </select></td>` : ''}
+          ${(TB.api.ADMIN_STATUSES.includes(b.status) ? [] : [b.status]).concat(TB.api.ADMIN_STATUSES).map((s) => `<option value="${s}"${s === b.status ? ' selected' : ''}${TB.api.ADMIN_STATUSES.includes(s) ? '' : ' disabled'}>${esc(t('status.' + s))}</option>`).join('')}
+        </select></td>
+        <td><button class="btn btn-danger-ghost btn-sm" data-del="${esc(b.id)}" data-code="${esc(b.code)}" data-name="${esc(b.name)}" title="${esc(t('common.delete'))}">${ui.icon('trash')}<span class="sr-only">${esc(t('common.delete'))}</span></button></td>` : ''}
       </tr>`).join('')}</tbody></table></div>`;
   }
 
@@ -2955,6 +3171,18 @@ TB.site = {
         await A().setBookingStatus(sel.dataset.status, sel.value);
         ui.toast(t('common.saved'), 'success');
       } catch (err) { ui.showError(err); }
+      refresh();
+    });
+    document.getElementById('bList').addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-del]');
+      if (!del) return;
+      const ok = await ui.confirmDialog({
+        title: t('admin.bookings.deleteTitle'),
+        text: t('admin.bookings.deleteText', { code: del.dataset.code, name: del.dataset.name }),
+        confirm: t('common.delete'), danger: true,
+      });
+      if (!ok) return;
+      try { await A().deleteBooking(del.dataset.del); ui.toast(t('common.deleted'), 'success'); } catch (err) { ui.showError(err); }
       refresh();
     });
     await refresh();
@@ -3126,56 +3354,6 @@ TB.site = {
     await refresh();
   }
 
-  // ---------- penalties ----------
-  const penaltyFilters = { status: 'unpaid' };
-  async function penalties(ctx, el) {
-    el.innerHTML = `
-      <form class="filters" id="pFilters">
-        <select class="input" name="status"><option value="">${esc(t('admin.bookings.allStatuses'))}</option>${TB.api.PENALTY_STATUSES.map((s) => `<option value="${s}">${esc(t('penaltyStatus.' + s))}</option>`).join('')}</select>
-      </form>
-      <p class="muted small">${esc(t('admin.penalties.hint', { h: TB.api.LATE_CANCEL_HOURS }))}</p>
-      <div id="pList"></div>`;
-    const form = document.getElementById('pFilters');
-    form.status.value = penaltyFilters.status;
-    async function refresh() {
-      penaltyFilters.status = form.status.value;
-      const list = await A().penalties(penaltyFilters);
-      if (!ctx.isCurrent()) return;
-      const total = list.filter((p) => p.status === 'unpaid').reduce((n, p) => n + p.amount, 0);
-      document.getElementById('pList').innerHTML = list.length ? `
-        ${total ? `<p><strong>${esc(t('admin.penalties.unpaidTotal', { v: fmt.money(total) }))}</strong></p>` : ''}
-        <div class="table-wrap"><table class="data">
-        <thead><tr><th>${esc(t('admin.orders.customer'))}</th><th>${esc(t('booking.place'))}</th><th>${esc(t('booking.code'))}</th><th>${esc(t('admin.penalties.date'))}</th>
-          <th>${esc(t('admin.penalties.amount'))}</th><th>${esc(t('admin.bookings.status'))}</th><th></th></tr></thead>
-        <tbody>${list.map((p) => `<tr>
-          <td>${p.user ? `${esc(p.user.name)}<div class="muted small">${esc(p.user.email)}</div>` : '—'}</td>
-          <td>${esc(p.restaurantName)}</td>
-          <td><span class="code">${esc(p.bookingCode)}</span></td>
-          <td class="nowrap">${esc(fmt.dateTime(p.createdAt))}</td>
-          <td class="nowrap"><strong>${esc(fmt.money(p.amount))}</strong></td>
-          <td>${penaltyBadge(p.status)}</td>
-          <td class="row-actions">${p.status === 'unpaid'
-            ? `<button class="btn btn-primary btn-sm" data-set="${esc(p.id)}" data-v="paid">${esc(t('admin.penalties.markPaid'))}</button>
-               <button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="waived">${esc(t('admin.penalties.waive'))}</button>`
-            : `<button class="btn btn-ghost btn-sm" data-set="${esc(p.id)}" data-v="unpaid">${esc(t('admin.penalties.reopen'))}</button>`}</td>
-        </tr>`).join('')}</tbody></table></div>` : ui.empty('✅', t('admin.penalties.empty'));
-    }
-    form.addEventListener('change', refresh);
-    form.addEventListener('submit', (e) => e.preventDefault());
-    document.getElementById('pList').addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-set]');
-      if (!b) return;
-      try { await A().setPenaltyStatus(b.dataset.set, b.dataset.v); ui.toast(t('common.saved'), 'success'); } catch (err) { ui.showError(err); }
-      refresh();
-    });
-    await refresh();
-  }
-
-  function penaltyBadge(status) {
-    const cls = { unpaid: 'badge-cancelled', paid: 'badge-confirmed', waived: 'badge-completed' }[status];
-    return `<span class="badge ${cls}">${esc(t('penaltyStatus.' + status))}</span>`;
-  }
-
   // ---------- contact form messages ----------
   async function messages(ctx, el) {
     const list = await A().messages();
@@ -3216,7 +3394,7 @@ TB.site = {
     };
   }
 
-  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, penalties, messages, users };
+  const SECTIONS = { overview, restaurants, tables, bookings, menu, orders, messages, users };
 })(window.TB);
 
 </script>

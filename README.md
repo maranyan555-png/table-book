@@ -4,19 +4,22 @@
 
 ## Գործարկում
 
-Պետք է միայն [Node.js](https://nodejs.org) 22.5 կամ ավելի նոր (ներկառուցված SQLite-ի համար. լրացուցիչ փաթեթներ տեղադրել պետք չէ, `npm install` չի պահանջվում)։ Այս թղթապանակից․
+Պետք է [Node.js](https://nodejs.org) 22.5 կամ ավելի նոր (ներկառուցված SQLite-ի համար)։ Կայքի էջերը գրված են **React**-ով (`client/`), և Vite-ը դրանք կառուցում է `dist/` թղթապանակում։ Այս թղթապանակից․
 
 ```
+npm install
 npm start
 ```
 
-Բացեք http://localhost:3000 ։ Այլ պորտ՝ `PORT=8080 npm start`։ Ուրիշ սարքերից (օր.՝ հեռախոսից նույն Wi-Fi-ում) բացելու համար՝ `HOST=0.0.0.0`։
+`npm install`-ը պետք է մեկ անգամ (և ամեն անգամ, երբ `package.json`-ը փոխվում է)։ `npm start`-ը նախ կառուցում է կայքը, հետո գործարկում սերվերը։ Բացեք http://localhost:3000 ։ Այլ պորտ՝ `PORT=8080 npm start`։ Ուրիշ սարքերից (օր.՝ հեռախոսից նույն Wi-Fi-ում) բացելու համար՝ `HOST=0.0.0.0`։
 
 | Հրաման | Ինչ է անում |
 |---|---|
-| `npm start` | գործարկում է սերվերը (`server.js`) |
-| `npm run build` | կառուցում է մեկ ֆայլանոց տարբերակը՝ `dist/table-book.html` (բացվում է միայն սերվերով՝ http://localhost:3000/dist/table-book.html) |
-| `npm run set-admin` | փոխում է ադմինի մուտքանունն ու գաղտնաբառը և նորից կառուցում |
+| `npm start` | կառուցում է React կայքը (`vite build` → `dist/`) և գործարկում սերվերը (`server.js`) |
+| `npm run serve` | միայն սերվերը, առանց նորից կառուցելու |
+| `npm run dev` | մշակման ռեժիմ՝ http://localhost:5173, փոփոխությունները երևում են անմիջապես (hot reload)։ API-ն գնում է :3000 սերվերին, ուստի մյուս տերմինալում աշխատեցրեք `npm run serve` |
+| `npm run build` | միայն կառուցում է կայքը `dist/`-ում |
+| `npm run set-admin` | փոխում է ադմինի մուտքանունն ու գաղտնաբառը (հետո վերագործարկեք սերվերը) |
 | `npm run seed-sql` | `js/seed.js`-ի փորձնական տվյալներից ստեղծում է `database/seed.sql`-ը |
 | `npm run db` | նոր SQLite բազա՝ `database/table-book.db` (schema.sql + seed.sql)։ Եթե բազայում արդեն օգտատերեր կամ ամրագրումներ կան, չի փոխարինում (`npm run db -- --force`՝ ջնջել և սկսել նորից) |
 | `npm run postman` | `js/routes.js`-ից ստեղծում է Postman-ի հավաքածուն՝ `postman/table-book.postman_collection.json` |
@@ -27,7 +30,7 @@ npm start
 
 Բոլոր տվյալները (օգտատերեր, վայրեր, սեղաններ, ամրագրումներ, տուգանքներ, մենյու, պատվերներ) պահվում են սերվերում՝ **`database/table-book.db`** SQLite ֆայլում։ Սերվերն այն ստեղծում է առաջին գործարկման ժամանակ (փորձնական 8 վայրով և ադմինի հաշվով), եթե ֆայլը չկա։ Ֆայլը կարելի է բացել [DB Browser for SQLite](https://sqlitebrowser.org/)-ով։ Պահուստային պատճեն՝ պատճենեք ֆայլը, երբ սերվերը կանգնեցված է։
 
-- Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ բրաուզերը նրանց կանչում է `js/remote.js`-ով՝ REST հասցեներով (տես «API» բաժինը)։ Էջերը օգտագործում են նույն `TB.api`-ն, ինչ առաջ։
+- Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ React էջերը նրանց կանչում են `client/api.js`-ով՝ REST հասցեներով (տես «API» բաժինը)։
 - Գաղտնաբառի hash-երը և `js/config.js`-ը բրաուզեր չեն հասնում։
 - Փոփոխությունները (ամրագրում, պատվեր) բոլոր բաց էջերում երևում են անմիջապես (`GET /api/events`)։
 - Այլ ֆայլով գործարկել (օր.՝ թեստերի համար)՝ `node server.js --db=path/to/test.db`։
@@ -73,10 +76,10 @@ npm start
 
 - `login`-ը և `confirmRegistration`-ը պատասխանում վերադարձնում են token-ը. `{ "ok": true, "data": {…}, "token": "eyJ…", "expiresAt": "…" }`։
 - Token-ը **cookie-ով չի պահվում և չի ընդունվում**. սերվերը այն կարդում է միայն `Authorization: Bearer <token>` վերնագրից։
-- **Բրաուզերը** (`js/remote.js`) token-ը պահում է **localStorage**-ում (`tablebook.token`) և ուղարկում ամեն հարցման հետ։ `logout`-ի ժամանակ, ինչպես նաև եթե սերվերն այլևս չի ընդունում այն (ժամկետանց, արգելափակված հաշիվ), token-ը ջնջվում է։
+- **Բրաուզերը** (`client/api.js`) token-ը պահում է **localStorage**-ում (`tablebook.token`) և ուղարկում ամեն հարցման հետ։ `logout`-ի ժամանակ, ինչպես նաև եթե սերվերն այլևս չի ընդունում այն (ժամկետանց, արգելափակված հաշիվ), token-ը ջնջվում է։
 - **Postman / այլ ծրագրեր**՝ նույն վերնագիրը (Postman-ում՝ Authorization → Bearer Token)։
 - `logout`-ը token-ը անվավեր է դարձնում անմիջապես (նաև մինչև ժամկետի ավարտը)։
-- Ուշադրություն. localStorage-ը JavaScript-ի համար հասանելի է, ուստի XSS-ի դեպքում token-ը կարող է գողացվել։ Էջերը բոլոր տվյալները ցույց են տալիս escape արված (`TB.esc`). պահեք այդ կանոնը։
+- Ուշադրություն. localStorage-ը JavaScript-ի համար հասանելի է, ուստի XSS-ի դեպքում token-ը կարող է գողացվել։ React-ը բոլոր տվյալները ցույց է տալիս escape արված. մի օգտագործեք `dangerouslySetInnerHTML` օգտատիրոջ տվյալների համար (այն օգտագործվում է միայն `client/ui.jsx`-ի ֆիքսված պատկերակների համար)։
 - Ստորագրման բանալին՝ `JWT_SECRET` միջավայրի փոփոխականը (առնվազն 32 նիշ), իսկ եթե այն չկա՝ `database/jwt-secret.key` ֆայլը, որը սերվերը ստեղծում է ինքը (git-ում չէ)։ Բանալին փոխելով բոլորը դուրս են գալիս հաշիվներից։
 - Գրանցումը (կոդով հաստատումը) կապված է `tb_cid` cookie-ին, ուստի `register`-ը և `confirmRegistration`-ը պետք է ուղարկվեն նույն կլիենտից (Postman-ը cookie-ները պահում է ինքը)։
 
@@ -114,29 +117,33 @@ npm run set-admin
 ## Կառուցվածք
 
 ```
-index.html            — էջի կմախք
+index.html            — էջի կմախք (Vite-ի մուտքը)
+vite.config.js        — Vite. build → dist/, dev սերվերի /api proxy
 css/styles.css        — դիզայն (light/dark, mobile-first)
-js/i18n.js            — թարգմանությունների միջուկ, ֏ և ամսաթվերի ձևաչափում
-js/locales/hy.js      — հայերեն տեքստեր
-js/util.js            — օգնական ֆունկցիաներ (հեռախոս +374, ամսաթվեր, …)
-js/site.js            — կայքի կոնտակտային տվյալներ («Կապ մեզ հետ» էջ). փոխեք ձեր իրականով
-js/routes.js          — REST հասցեները (method + path ամեն ֆունկցիայի համար). օգտագործում են և սերվերը, և բրաուզերը
-js/remote.js          — բրաուզեր → սերվեր. TB.api-ի կանչերը REST-ով և live թարմացումներ
+client/main.jsx       — React-ի մեկնարկ (router, մուտքի վիճակ)
+client/App.jsx        — header, footer, էջերի հասցեներ (/, /r/3, /login, /me, /admin/…)
+client/api.js         — բրաուզեր → սերվեր. api.*-ի կանչերը REST-ով, JWT, live թարմացումներ
+client/session.jsx    — ով է մուտք գործել (GET /api/me)
+client/cart.js        — առաքման զամբյուղ
+client/ui.jsx         — toast, modal, հաստատման պատուհան, dropdown, ձևերի սխալներ, պատկերակներ
+client/hooks.js       — useAsync, useLive, useTitle
+client/site.js        — կայքի կոնտակտային տվյալներ («Կապ մեզ հետ» էջ). փոխեք ձեր իրականով
+client/pages/         — էջեր (գլխավոր, ռեստորան, մուտք/գրանցում, իմ ամրագրումները, առաքում, կապ)
+client/pages/admin/   — ադմինի վահանակ
+dist/                 — կառուցված կայքը (npm run build, git-ում չէ)
+js/i18n.js            — թարգմանությունների միջուկ, ֏ և ամսաթվերի ձևաչափում  [սերվեր + բրաուզեր]
+js/locales/hy.js      — հայերեն տեքստեր  [սերվեր + բրաուզեր]
+js/util.js            — օգնական ֆունկցիաներ (հեռախոս +374, ամսաթվեր, …)  [սերվեր + բրաուզեր]
+js/routes.js          — REST հասցեները (method + path ամեն ֆունկցիայի համար)  [սերվեր + բրաուզեր]
 js/seed.js            — seeder-ներ. սկզբնական վայրեր (մեկ անգամ) և ադմինի հաշիվ (ամեն գործարկում)  [սերվեր]
 js/api.js             — ողջ բիզնես-տրամաբանությունը (auth, հասանելիություն, ամրագրում, ադմին)  [սերվեր]
 js/config.js          — ադմինի մուտքանուն/գաղտնաբառի hash, փորձնական կոդերի ռեժիմ  [սերվեր, դրսից չի բացվում]
-js/db.js              — հին՝ բրաուզերային (localStorage) պահոցը, այլևս չի օգտագործվում
-js/ui.js              — toast, modal, կոմպոնենտներ
-js/cart.js            — առաքման զամբյուղ
-js/views/*.js         — էջեր (գլխավոր, ռեստորան, մուտք/գրանցում, իմ ամրագրումները, առաքում, ադմին)
-js/app.js             — router և նավիգացիա
-server.js             — Node.js սերվեր (npm start)՝ կայքը + API
+server.js             — Node.js սերվեր՝ dist/-ի կայքը + API
 server/app.js         — API. js/api.js-ը սերվերում, JWT, REST router, /api/meta, /api/events
 scripts/make-postman.js — Postman-ի հավաքածու (npm run postman)
 postman/              — Postman-ի հավաքածուն (File → Import)
 server/store.js       — SQLite պահոց (database/table-book.db)
 server/jwt.js         — JWT (HS256). ստորագրում և ստուգում
-scripts/build.js      — ամեն ինչ մեկ ֆայլում՝ dist/table-book.html (npm run build)
 scripts/set-admin-password.js — ադմինի մուտքանուն/գաղտնաբառ (npm run set-admin)
 scripts/make-seed-sql.js — database/seed.sql-ը js/seed.js-ից (npm run seed-sql)
 database/schema.sql   — տվյալների բազայի սխեման (SQLite / PostgreSQL / MySQL)
@@ -156,7 +163,7 @@ package.json          — npm հրամաններ
 ## Նոր լեզու ավելացնել
 
 1. Պատճենեք `js/locales/hy.js` → `js/locales/en.js`, փոխեք `register('en', { name, intl, currencySymbol }, {...})` և թարգմանեք արժեքները։
-2. Ավելացրեք `<script src="js/locales/en.js"></script>` `index.html`-ում `hy.js`-ից հետո։
+2. Ավելացրեք `import '../js/locales/en.js';` `client/shared.js`-ում `hy.js`-ից հետո, և `load('js/locales/en.js')` `server/app.js`-ում։
 3. Լեզվի ընտրիչը footer-ում կհայտնվի ավտոմատ։
 
 ## Սահմանափակումներ (կարևոր)

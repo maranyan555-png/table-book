@@ -1,13 +1,13 @@
 'use strict';
 // Runs the site's business rules (js/api.js — the same file the browser used to run) on the server,
-// on top of the SQLite store. The browser calls them over HTTP (js/remote.js):
+// on top of the SQLite store. The browser calls them over HTTP (client/api.js):
 //   REST routes      one method + path per function, listed in js/routes.js, e.g.
 //                    POST /api/auth/login, GET /api/restaurants/:id, PUT /api/admin/orders/:id/status
 //                    → 2xx { ok, data } | 4xx/5xx { error: { code, extra } }
 //   GET  /api/meta   constants the pages need (cities, cuisines, statuses, …)
 //   GET  /api/events live updates (Server-Sent Events): "change" whenever data changes
 // Authentication: a JWT (HS256, server/jwt.js). Login / registration return it in the response
-// ({ ok, data, token, expiresAt }); every client — the browser (js/remote.js keeps it in localStorage),
+// ({ ok, data, token, expiresAt }); every client — the browser (client/api.js keeps it in localStorage),
 // Postman, apps — sends it back as "Authorization: Bearer <token>". It is never a cookie and never
 // taken from the request body.
 const fs = require('fs');
@@ -79,7 +79,7 @@ function create({ dbFile } = {}) {
 
   function seedIfNeeded(state) {
     let changed = false;
-    // Same rules as js/db.js: demo venues once into data without venues, the admin account always
+    // demo venues once into data without venues, the admin account always
     if (TB.seed && !state.demoSeeded && !state.restaurants.length) { TB.seed(state); changed = true; }
     // A database that already has venues (e.g. built by `npm run db`) counts as seeded:
     // otherwise deleting every venue would bring the demo ones back
@@ -165,7 +165,7 @@ function create({ dbFile } = {}) {
   const missing = exported.filter((f) => !routed.has(f));
   const unknown = [...routed].filter((f) => !resolve(f));
   if (missing.length || unknown.length) throw new Error(`js/routes.js is out of date. No route: ${missing.join(', ') || '-'}; no function: ${unknown.join(', ') || '-'}`);
-  // For js/remote.js: the constants (lists, numbers) api.js exports
+  // For client/api.js: the constants (lists, numbers) api.js exports
   const meta = {
     consts: Object.fromEntries(Object.entries(api).filter(([, v]) => Array.isArray(v) || (typeof v !== 'function' && typeof v !== 'object'))),
   };
@@ -288,7 +288,7 @@ function create({ dbFile } = {}) {
           const { token, payload } = jwt.sign({ sub: ctx.signedIn.userId }, secret, ttl);
           out.token = token;
           out.expiresAt = new Date(payload.exp * 1000).toISOString();
-          // "Remember me" off: the browser keeps the token only until it's closed (js/remote.js)
+          // "Remember me" off: the browser keeps the token only until it's closed (client/api.js)
           out.remember = ctx.signedIn.remember !== false;
         } else if (ctx.signedOut) {
           // logout (or an account that may no longer be used): the token stops working now

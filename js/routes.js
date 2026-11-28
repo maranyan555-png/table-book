@@ -1,6 +1,6 @@
 'use strict';
 // REST routes of the API: one HTTP method + path for every function of js/api.js.
-// Shared by the server (server/app.js routes requests with it) and the browser (js/remote.js builds
+// Shared by the server (server/app.js routes requests with it) and the browser (client/api.js builds
 // requests with it), so the two can never disagree. All paths are under /api.
 //   method, path   ":id" is a path parameter
 //   fn             the js/api.js function ("admin.x" for admin functions)
@@ -121,6 +121,6 @@
 
   define({ ROUTES, statusOf });
 })((R) => {
-  if (typeof module !== 'undefined' && module.exports) module.exports = R; // server (Node)
-  else window.TB.routes = R; // browser
+  if (typeof window !== 'undefined' && window.TB) window.TB.routes = R; // browser (client/shared.js)
+  else module.exports = R; // server (Node)
 });

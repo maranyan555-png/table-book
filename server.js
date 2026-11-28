@@ -1,5 +1,6 @@
 'use strict';
-// Table-Book server (Node.js 22.5+, no dependencies): the site, its API and the SQLite database.
+// Table-Book server (Node.js 22.5+, no runtime dependencies): the site, its API and the SQLite database.
+// The site is the React app in client/, built into dist/ by Vite (npm start builds it first).
 // Usage:  npm start            (http://localhost:3000)
 //         PORT=8080 npm start  (another port; HOST=0.0.0.0 to accept connections from other devices)
 // Data is kept in database/table-book.db (created on first start). The API lives in server/app.js.
@@ -22,14 +23,15 @@ try {
 }
 
 const ROOT = __dirname;
+// The React site, built by `npm run build` (Vite) from client/ — only these files are public
+const DIST = path.join(ROOT, 'dist');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || 'localhost';
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
+  '.webp': 'image/webp', '.woff2': 'font/woff2',
 };
-// Browser scripts that only the server runs now: config.js holds the admin password hash
-const SERVER_ONLY = new Set(['js/config.js', 'js/db.js', 'js/seed.js', 'js/api.js']);
 
 function send(res, status, body = '', headers = {}) {
   res.writeHead(status, { 'X-Content-Type-Options': 'nosniff', ...headers });
@@ -49,21 +51,27 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, '', { Allow: 'GET, HEAD' });
-  // /admin/ -> /admin, so the page's relative css/js paths keep resolving from the site root
-  if (rel === 'admin/') return send(res, 302, '', { Location: '/admin' });
-  // /admin opens the site; the app then shows the admin panel
-  if (rel === '' || rel === 'admin') rel = 'index.html';
 
-  // Only the site itself is public: the page, its css/js and the built file (not server, database or tooling files)
-  const file = path.resolve(ROOT, rel);
-  const type = MIME[path.extname(file).toLowerCase()];
-  const publicFile = rel === 'index.html' || /^(css|js|dist)\//.test(rel);
+  // A file of the built site (dist/assets/…): file names carry a content hash, so they can be cached for good
   const hidden = rel.split('/').some((part) => part.startsWith('.'));
-  if (!file.startsWith(ROOT + path.sep) || !publicFile || hidden || !type || SERVER_ONLY.has(rel)) return send(res, 404, 'Not found');
+  const ext = path.extname(rel).toLowerCase();
+  if (ext) {
+    const file = path.resolve(DIST, rel);
+    if (!file.startsWith(DIST + path.sep) || hidden || !MIME[ext]) return send(res, 404, 'Not found');
+    return fs.readFile(file, (err, data) => {
+      if (err) return send(res, err.code === 'ENOENT' || err.code === 'EISDIR' ? 404 : 500, 'Not found');
+      const cache = rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+      send(res, 200, req.method === 'HEAD' ? '' : data, { 'Content-Type': MIME[ext], 'Cache-Control': cache });
+    });
+  }
 
-  fs.readFile(file, (err, data) => {
-    if (err) return send(res, err.code === 'ENOENT' || err.code === 'EISDIR' ? 404 : 500, 'Not found');
-    send(res, 200, req.method === 'HEAD' ? '' : data, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
+  // Any page address (/, /r/3, /admin/users, …): the React app, which shows the right page itself
+  fs.readFile(path.join(DIST, 'index.html'), (err, data) => {
+    if (err) {
+      return send(res, 503, 'The site is not built yet. Run:  npm install  and then  npm start  (it builds the site with Vite).',
+        { 'Content-Type': 'text/plain; charset=utf-8' });
+    }
+    send(res, 200, req.method === 'HEAD' ? '' : data, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
   });
 });
 

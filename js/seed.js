@@ -1,7 +1,7 @@
 'use strict';
 // Seeders: data created by the app itself.
 //  - TB.seed(state):      once — the demo catalogue (8 fictional venues with tables and delivery menus).
-//                         Added on first run, or later into data that has no venues yet (see db.js).
+//                         Added on first run, or later into data that has no venues yet (see server/app.js).
 //                         Venues the admin deletes don't come back. Empty RESTAURANTS to start empty.
 //  - TB.seedAdmin(state): every start — the administrator account from js/config.js.
 (function (TB) {

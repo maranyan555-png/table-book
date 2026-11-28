@@ -15,3 +15,6 @@ database/*.db-journal
 database/data.sql
 # JWT signing key (created by the server on first start): never commit
 database/*.key
+
+# Built React site (npm run build / npm start)
+dist/

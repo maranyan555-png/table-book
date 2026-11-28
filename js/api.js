@@ -47,7 +47,7 @@
   // ---------- session ----------
   // On the server, "localStorage" here is the request's session (server/app.js turns it into a JWT).
   // "Remember me": the token lasts SESSION_DAYS and the browser keeps it after closing; without it the
-  // token lasts SHORT_SESSION_HOURS and the browser keeps it only until it's closed (js/remote.js).
+  // token lasts SHORT_SESSION_HOURS and the browser keeps it only until it's closed (client/api.js).
   function readSession() {
     try {
       const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');

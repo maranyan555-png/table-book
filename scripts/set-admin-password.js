@@ -1,6 +1,6 @@
 'use strict';
 // Sets the admin login and password: stores the login and a PBKDF2-SHA256 hash of the password
-// (never the password itself) in js/config.js, then rebuilds dist/table-book.html.
+// (never the password itself) in js/config.js; restart the server to use it.
 // Running it again changes them and signs out the current admin.
 // Usage:  npm run set-admin                      (asks for login and password)
 //         npm run set-admin -- <login> <password>
@@ -41,5 +41,4 @@ function ask(question, hidden) {
   if (!/^ {2}admin: .*,\r?$/m.test(config)) { console.log("Couldn't find the admin line in js/config.js"); process.exit(1); }
   fs.writeFileSync(configFile, config.replace(/^ {2}admin: .*,(?=\r?$)/m, () => line));
   console.log(`Admin login '${login}' saved to js/config.js`);
-  require('./build.js');
 })();

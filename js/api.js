@@ -652,7 +652,10 @@
           r = getRestaurantOrFail(s, input.id, true);
           Object.assign(r, data); // existing bookings keep their own duration snapshot
         } else {
-          r = { id: U.randomId('r'), ...data, createdAt: new Date().toISOString() };
+          // Next simple number; numbers of deleted venues are never given again
+          const number = Math.max(s.restaurantSeq || 0, ...s.restaurants.map((x) => x.number || 0)) + 1;
+          s.restaurantSeq = number;
+          r = { id: U.randomId('r'), number, ...data, createdAt: new Date().toISOString() };
           s.restaurants.push(r);
         }
         return restaurantCard(s, r);

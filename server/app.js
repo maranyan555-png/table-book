@@ -85,6 +85,7 @@ function create({ dbFile } = {}) {
     // otherwise deleting every venue would bring the demo ones back
     if (!state.demoSeeded && state.restaurants.length) { state.demoSeeded = true; changed = true; }
     if (TB.seedAdmin && TB.seedAdmin(state)) changed = true;
+    if (TB.seedNumbers && TB.seedNumbers(state)) changed = true;
     return changed;
   }
   function loadState() {
@@ -252,6 +253,17 @@ function create({ dbFile } = {}) {
           if (!body || typeof body !== 'object' || Array.isArray(body)) { json(res, 400, { error: { code: 'invalid_json' } }); return true; }
         }
       }
+      // A venue may be named by its simple number (3) instead of its id (r_seed3): in the path of
+      // /restaurants/:id routes, and as restaurantId in the query or body
+      const venueRef = (v) => {
+        if (typeof v !== 'string' && typeof v !== 'number') return v;
+        if (!/^\d+$/.test(String(v))) return v;
+        const found = db.get().restaurants.find((x) => x.number === Number(v));
+        return found ? found.id : String(v); // unknown number: the function answers not_found
+      };
+      if (/\/restaurants\/:id/.test(spec.path)) params.id = venueRef(params.id);
+      if ('restaurantId' in query) query.restaurantId = venueRef(query.restaurantId);
+      if ('restaurantId' in body) body.restaurantId = venueRef(body.restaurantId);
       const fn = resolve(spec.fn);
       const args = spec.args({ params, query, body });
 

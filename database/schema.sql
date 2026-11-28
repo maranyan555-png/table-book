@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- ---------------------------------------------------------------- restaurants
 CREATE TABLE IF NOT EXISTS restaurants (
   id            VARCHAR(40)   PRIMARY KEY,
+  number        INTEGER,                             -- simple public number 1, 2, 3… (GET /api/restaurants/3); never reused
   name          VARCHAR(80)   NOT NULL,
   city          VARCHAR(20)   NOT NULL
                 CHECK (city IN ('yerevan', 'gyumri', 'vanadzor', 'dilijan', 'sevan', 'jermuk', 'tsaghkadzor')),
@@ -48,6 +49,9 @@ CREATE TABLE IF NOT EXISTS restaurants (
   delivery      BOOLEAN       NOT NULL DEFAULT TRUE, -- takes delivery orders
   created_at    VARCHAR(30)   NOT NULL
 );
+
+-- Venue numbers are unique (several NULLs are allowed until the server fills them in)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_restaurants_number ON restaurants (number);
 
 -- A venue has one or more cuisines (an array in the app)
 CREATE TABLE IF NOT EXISTS restaurant_cuisines (

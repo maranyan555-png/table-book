@@ -63,7 +63,9 @@ npm start
 | PUT | `/api/admin/{bookings,orders,penalties,messages}/:id/status` | կարգավիճակ (`{ status }`) |
 | PUT · DELETE | `/api/admin/users/:id/blocked` · `/api/admin/users/:id` | արգելափակել (`{ blocked }`) · ջնջել |
 
-**Postman**՝ `npm run postman`, հետո Postman-ում **File → Import** → `postman/table-book.postman_collection.json`։ Բոլոր 50 հարցումները պատրաստ են. սկզբում ուղարկեք `POST /api/auth/login`-ը, այն token-ը կպահի `{{token}}`-ում, և մյուսները ինքնաբերաբար կուղարկեն այն։
+**Ռեստորանի համարը.** ամեն վայր ունի պարզ թվային համար՝ `number` (1, 2, 3…), բացի ներքին `id`-ից (`r_seed3`)։ Բոլոր հասցեներում `:id`-ի տեղը և `restaurantId`-ի (query/body) տեղը կարելի է գրել թե՛ համարը, թե՛ id-ն՝ `GET /api/restaurants/3` = `GET /api/restaurants/r_seed3`։ Համարները չեն կրկնվում. ջնջված վայրի համարը նոր վայրի չի տրվում։
+
+**Postman**՝ `npm run postman`, հետո Postman-ում **File → Import** → `postman/table-book.postman_collection.json`։ Բոլոր հարցումները պատրաստ են. սկզբում ուղարկեք `POST /api/auth/login`-ը, այն token-ը կպահի `{{token}}`-ում, և մյուսները ինքնաբերաբար կուղարկեն այն։
 
 ### Մուտք. JWT
 

@@ -38,9 +38,9 @@ const TABLES = [
   },
   {
     name: 'restaurants', key: ['id'],
-    cols: ['id', 'name', 'city', 'address', 'description', 'image', 'avg_check', 'phone', 'open_time', 'close_time',
+    cols: ['id', 'number', 'name', 'city', 'address', 'description', 'image', 'avg_check', 'phone', 'open_time', 'close_time',
       'slot_minutes', 'duration_min', 'deposit', 'active', 'delivery', 'created_at'],
-    rows: (s) => s.restaurants.map((r) => [r.id, r.name, r.city, r.address, r.description || '', r.image || '', r.avgCheck || 0,
+    rows: (s) => s.restaurants.map((r) => [r.id, nn(r.number), r.name, r.city, r.address, r.description || '', r.image || '', r.avgCheck || 0,
       r.phone, r.open, r.close, r.slotMinutes, r.durationMin, r.deposit || 0, bool(r.active), bool(r.delivery !== false), r.createdAt]),
   },
   {
@@ -83,7 +83,10 @@ const TABLES = [
   },
   {
     name: 'app_meta', key: ['key'], cols: ['key', 'value'],
-    rows: (s) => (s.demoSeeded ? [['demoSeeded', 'true']] : []),
+    rows: (s) => [
+      ...(s.demoSeeded ? [['demoSeeded', 'true']] : []),
+      ...(s.restaurantSeq ? [['restaurantSeq', String(s.restaurantSeq)]] : []),
+    ],
   },
 ];
 
@@ -124,7 +127,7 @@ function fromRows(db) {
       blocked: !!u.blocked, createdAt: u.created_at,
     }, 'adminKey', u.admin_key)),
     restaurants: all('SELECT * FROM restaurants ORDER BY rowid').map((r) => ({
-      id: r.id, name: r.name, city: r.city, cuisine: cuisines.get(r.id) || [], address: r.address, description: r.description,
+      id: r.id, ...(r.number != null ? { number: r.number } : {}), name: r.name, city: r.city, cuisine: cuisines.get(r.id) || [], address: r.address, description: r.description,
       image: r.image, avgCheck: r.avg_check, phone: r.phone, open: r.open_time, close: r.close_time, slotMinutes: r.slot_minutes,
       durationMin: r.duration_min, deposit: r.deposit, active: !!r.active, delivery: !!r.delivery, createdAt: r.created_at,
     })),
@@ -149,6 +152,7 @@ function fromRows(db) {
       id: m.id, name: m.name, email: m.email, phone: m.phone, message: m.message, status: m.status, createdAt: m.created_at,
     }, 'userId', m.user_id)),
     ...(meta.demoSeeded === 'true' ? { demoSeeded: true } : {}),
+    ...(Number(meta.restaurantSeq) > 0 ? { restaurantSeq: Number(meta.restaurantSeq) } : {}),
   };
 }
 
@@ -162,6 +166,8 @@ function migrate(db) {
   changed = add('users', 'first_name', "VARCHAR(40) NOT NULL DEFAULT ''") || changed;
   changed = add('users', 'last_name', "VARCHAR(40) NOT NULL DEFAULT ''") || changed;
   changed = add('restaurants', 'deposit', 'INTEGER NOT NULL DEFAULT 0 CHECK (deposit >= 0)') || changed;
+  // Simple venue numbers (1, 2, 3…); the server fills them in for existing venues (js/seed.js seedNumbers)
+  changed = add('restaurants', 'number', 'INTEGER') || changed; // its unique index is in schema.sql
   // Late-cancellation penalties were replaced by deposits
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'penalties'").get()) {
     db.exec('DROP TABLE penalties');

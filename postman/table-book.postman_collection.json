@@ -416,14 +416,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3",
+              "raw": "{{baseUrl}}/api/restaurants/3",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "restaurants",
-                "r_seed3"
+                "3"
               ]
             },
             "description": "getRestaurant()"
@@ -435,20 +435,20 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3/slots?date=2026-11-28&guests=2",
+              "raw": "{{baseUrl}}/api/restaurants/3/slots?date=2026-11-29&guests=2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "slots"
               ],
               "query": [
                 {
                   "key": "date",
-                  "value": "2026-11-28"
+                  "value": "2026-11-29"
                 },
                 {
                   "key": "guests",
@@ -465,20 +465,20 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3/tables?date=2026-11-28&time=19:00&guests=2",
+              "raw": "{{baseUrl}}/api/restaurants/3/tables?date=2026-11-29&time=19:00&guests=2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "tables"
               ],
               "query": [
                 {
                   "key": "date",
-                  "value": "2026-11-28"
+                  "value": "2026-11-29"
                 },
                 {
                   "key": "time",
@@ -499,14 +499,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/restaurants/r_seed3/menu",
+              "raw": "{{baseUrl}}/api/restaurants/3/menu",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "menu"
               ]
             },
@@ -541,7 +541,7 @@
             "description": "createBooking()",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"restaurantId\": \"r_seed3\",\n  \"tableId\": \"t_seed3_2\",\n  \"date\": \"2026-11-28\",\n  \"time\": \"19:00\",\n  \"guests\": 2,\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"note\": \"\"\n}",
+              "raw": "{\n  \"restaurantId\": 3,\n  \"tableId\": \"t_seed3_2\",\n  \"date\": \"2026-11-29\",\n  \"time\": \"19:00\",\n  \"guests\": 2,\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"note\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -665,7 +665,7 @@
             "description": "createOrder()",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"restaurantId\": \"r_seed3\",\n  \"items\": [\n    {\n      \"id\": \"m_seed3_1\",\n      \"qty\": 2\n    }\n  ],\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"address\": \"Աբովյան 10\",\n  \"note\": \"\",\n  \"payment\": \"cash\"\n}",
+              "raw": "{\n  \"restaurantId\": 3,\n  \"items\": [\n    {\n      \"id\": \"m_seed3_1\",\n      \"qty\": 2\n    }\n  ],\n  \"name\": \"Postman Test\",\n  \"phone\": \"+37491000099\",\n  \"address\": \"Աբովյան 10\",\n  \"note\": \"\",\n  \"payment\": \"cash\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -846,7 +846,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -854,7 +854,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3"
+                "3"
               ]
             },
             "description": "admin.getRestaurant()"
@@ -871,7 +871,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -879,7 +879,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3"
+                "3"
               ]
             },
             "description": "admin.saveRestaurant()",
@@ -920,7 +920,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3/tables",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3/tables",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -928,7 +928,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "tables"
               ]
             },
@@ -946,7 +946,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3/tables",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3/tables",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -954,7 +954,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "tables"
               ]
             },
@@ -1030,7 +1030,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3/menu",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3/menu",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1038,7 +1038,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "menu"
               ]
             },
@@ -1056,7 +1056,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/restaurants/r_seed3/menu",
+              "raw": "{{baseUrl}}/api/admin/restaurants/3/menu",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1064,7 +1064,7 @@
                 "api",
                 "admin",
                 "restaurants",
-                "r_seed3",
+                "3",
                 "menu"
               ]
             },

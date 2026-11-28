@@ -145,6 +145,21 @@
     });
     // Remember that the demo was added, so venues the admin deletes don't come back
     state.demoSeeded = true;
+    TB.seedNumbers(state);
+  };
+
+  // Every venue has a simple number (1, 2, 3…) besides its id: GET /api/restaurants/3.
+  // Numbers are never reused: state.restaurantSeq is the last one given. Gives numbers to venues
+  // that have none (demo venues, data from before numbers existed), in the order they were added.
+  // Returns true if it changed something (the caller saves).
+  TB.seedNumbers = function seedNumbers(state) {
+    let changed = false;
+    let seq = Math.max(state.restaurantSeq || 0, ...state.restaurants.map((r) => r.number || 0));
+    state.restaurants.forEach((r) => {
+      if (!Number.isInteger(r.number) || r.number < 1) { r.number = ++seq; changed = true; }
+    });
+    if (state.restaurantSeq !== seq) { state.restaurantSeq = seq; changed = true; }
+    return changed;
   };
 
   // Ends this browser's session if it belongs to `userId` (same key as the session in js/api.js)

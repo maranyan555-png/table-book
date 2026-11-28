@@ -1,0 +1,5 @@
+$kind: http-request
+description: ""
+url: http://localhost:3000/api/restaurants/filters
+method: GET
+order: 3000

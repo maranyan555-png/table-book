@@ -18,3 +18,6 @@ database/*.key
 
 # Built React site (npm run build / npm start)
 dist/
+
+# Database of an earlier version (password hashes): never commit
+data/

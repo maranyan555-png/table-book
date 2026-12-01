@@ -20,3 +20,6 @@ backend/data/
 
 # Built React site (npm run build in frontend/)
 frontend/dist/
+
+# Environment variables (secrets)
+.env

@@ -1,0 +1,23 @@
+{
+  "name": "table-book-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Table-Book web site (React + Vite). The data comes from the server in ../backend.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^6.30.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^6.4.6"
+  }
+}

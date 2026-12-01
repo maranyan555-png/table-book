@@ -6,18 +6,17 @@ Thumbs.db
 .tools/
 node_modules/
 
-# Live database (binary, with login sessions): never commit. Its text copy database/data.sql IS committed.
-database/*.db
-database/*.db-wal
-database/*.db-shm
-database/*.db-journal
+# Live database (binary, with login sessions): never commit
+backend/database/*.db
+backend/database/*.db-wal
+backend/database/*.db-shm
+backend/database/*.db-journal
 # Text copy of the database: holds users' password hashes, so it stays out of git
-database/data.sql
+backend/database/data.sql
 # JWT signing key (created by the server on first start): never commit
-database/*.key
-
-# Built React site (npm run build / npm start)
-dist/
-
+backend/database/*.key
 # Database of an earlier version (password hashes): never commit
-data/
+backend/data/
+
+# Built React site (npm run build in frontend/)
+frontend/dist/

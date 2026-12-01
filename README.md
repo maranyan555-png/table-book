@@ -1,173 +1,137 @@
 # Table-Book
 
-Սրճարանների և ռեստորանների սեղանների ամրագրման վեբ հավելված (հայերեն, ֏)։
+## 1. Ինչ է Table-Book-ը
 
-## Գործարկում
+Սրճարանների և ռեստորանների սեղանների ամրագրման և սննդի առաքման վեբ հավելված (հայերեն, ֏)։ Այցելուն գտնում է վայրը, ընտրում ամսաթիվը, ժամը և հյուրերի քանակը, ամրագրում ազատ սեղանը (կանխավճարով վայրերում՝ վճարելով) կամ պատվիրում առաքում։ Ադմինը կառավարում է վայրերը, սեղանները, մենյուն, ամրագրումները, պատվերները, հաղորդագրությունները և օգտատերերին։
 
-Պետք է [Node.js](https://nodejs.org) 22.5 կամ ավելի նոր (ներկառուցված SQLite-ի համար)։ Կայքի էջերը գրված են **React**-ով (`client/`), և Vite-ը դրանք կառուցում է `dist/` թղթապանակում։ Այս թղթապանակից․
+## 2. Կառուցվածք
 
 ```
-npm install
+backend/            սերվերը՝ REST API, բիզնես կանոններ, SQLite բազա (Node.js, առանց փաթեթների)
+  server.js         սերվերի մեկնարկը (port 3000), ծառայում է նաև frontend/dist-ը
+  server/           API (app.js), SQLite պահոց (store.js), JWT (jwt.js)
+  js/               բիզնես կանոններ (api.js), REST հասցեներ (routes.js), թարգմանություններ, seeder, config
+  database/         սխեման (schema.sql), փորձնական տվյալներ (seed.sql), աշխատող բազան (table-book.db, git-ում չէ)
+  scripts/          ադմինի գաղտնաբառ, բազայի և Postman-ի հավաքածուի ստեղծում
+  postman/          Postman-ի հավաքածուն
+frontend/           կայքի էջերը՝ React + Vite (port 5173)
+  client/           React-ի էջերը, բաղադրիչները, API-ի կանչերը
+  css/              ոճեր
+```
+
+React-ը թարգմանությունները և API-ի հասցեները վերցնում է `backend/js/`-ից (`i18n.js`, `locales/hy.js`, `util.js`, `routes.js`), ուստի դրանք սերվերի հետ միշտ նույնն են։
+
+## 3. Պահանջներ
+
+[Node.js](https://nodejs.org) **22.5** կամ ավելի նոր (ներկառուցված SQLite-ի համար)։ Հրամանները աշխատում են Git Bash-ում (Windows), macOS-ի և Linux-ի տերմինալում։
+
+## 4. Գործարկում
+
+Պետք է երկու տերմինալ։
+
+**Backend** (առաջին տերմինալ, `backend` պանակից).
+
+```bash
+cd backend
 npm start
 ```
 
-`npm install`-ը պետք է մեկ անգամ (և ամեն անգամ, երբ `package.json`-ը փոխվում է)։ `npm start`-ը նախ կառուցում է կայքը, հետո գործարկում սերվերը։ Բացեք http://localhost:3000 ։ Այլ պորտ՝ `PORT=8080 npm start`։ Ուրիշ սարքերից (օր.՝ հեռախոսից նույն Wi-Fi-ում) բացելու համար՝ `HOST=0.0.0.0`։
+- Սերվերը աշխատում է http://localhost:3000 հասցեում։
+- `npm install` պետք չէ. սերվերը փաթեթներ չունի։
+- Առաջին գործարկման ժամանակ սերվերն ինքն է ստեղծում `database/table-book.db`-ն (8 փորձնական վայրով և ադմինի հաշվով) և JWT-ի բանալին՝ `database/jwt-secret.key`։ `.env` ֆայլ պետք չէ։ Բանալին կարելի է տալ նաև `JWT_SECRET` փոփոխականով (առնվազն 32 նիշ)։
+- Այլ պորտ՝ `PORT=8080 npm start`։
 
-| Հրաման | Ինչ է անում |
-|---|---|
-| `npm start` | կառուցում է React կայքը (`vite build` → `dist/`) և գործարկում սերվերը (`server.js`) |
-| `npm run serve` | միայն սերվերը, առանց նորից կառուցելու |
-| `npm run dev` | մշակման ռեժիմ՝ http://localhost:5173, փոփոխությունները երևում են անմիջապես (hot reload)։ API-ն գնում է :3000 սերվերին, ուստի մյուս տերմինալում աշխատեցրեք `npm run serve` |
-| `npm run build` | միայն կառուցում է կայքը `dist/`-ում |
-| `npm run set-admin` | փոխում է ադմինի մուտքանունն ու գաղտնաբառը (հետո վերագործարկեք սերվերը) |
-| `npm run seed-sql` | `js/seed.js`-ի փորձնական տվյալներից ստեղծում է `database/seed.sql`-ը |
-| `npm run db` | նոր SQLite բազա՝ `database/table-book.db` (schema.sql + seed.sql)։ Եթե բազայում արդեն օգտատերեր կամ ամրագրումներ կան, չի փոխարինում (`npm run db -- --force`՝ ջնջել և սկսել նորից) |
-| `npm run postman` | `js/routes.js`-ից ստեղծում է Postman-ի հավաքածուն՝ `postman/table-book.postman_collection.json` |
+**Frontend** (երկրորդ տերմինալ, `frontend` պանակից).
 
-Հրամանները աշխատում են Git Bash-ում (Windows), ինչպես նաև macOS/Linux տերմինալում։
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Տվյալներ
+- Բացեք http://localhost:5173 ։
+- `/api` հարցումները Vite-ը ուղարկում է backend-ին (localhost:3000), ուստի backend-ը պետք է աշխատի։
+- `npm install`-ը պետք է մեկ անգամ (և երբ `frontend/package.json`-ը փոխվում է)։
 
-Բոլոր տվյալները (օգտատերեր, վայրեր, սեղաններ, ամրագրումներ, տուգանքներ, մենյու, պատվերներ) պահվում են սերվերում՝ **`database/table-book.db`** SQLite ֆայլում։ Սերվերն այն ստեղծում է առաջին գործարկման ժամանակ (փորձնական 8 վայրով և ադմինի հաշվով), եթե ֆայլը չկա։ Ֆայլը կարելի է բացել [DB Browser for SQLite](https://sqlitebrowser.org/)-ով։ Պահուստային պատճեն՝ պատճենեք ֆայլը, երբ սերվերը կանգնեցված է։
+**Մեկ պորտով** (առանց Vite-ի). `frontend` պանակում `npm run build`, և backend-ը կծառայի պատրաստի կայքը http://localhost:3000 հասցեում։
 
-- Բիզնես կանոնները (`js/api.js`) աշխատում են **սերվերում** (`server/app.js`), իսկ React էջերը նրանց կանչում են `client/api.js`-ով՝ REST հասցեներով (տես «API» բաժինը)։
-- Գաղտնաբառի hash-երը և `js/config.js`-ը բրաուզեր չեն հասնում։
-- Փոփոխությունները (ամրագրում, պատվեր) բոլոր բաց էջերում երևում են անմիջապես (`GET /api/events`)։
-- Այլ ֆայլով գործարկել (օր.՝ թեստերի համար)՝ `node server.js --db=path/to/test.db`։
-
-### API (REST)
-
-Ամեն գործողություն ունի իր HTTP մեթոդն ու հասցեն (`js/routes.js`)։ Body-ն JSON է (`Content-Type: application/json`), պատասխանը՝ `{ "ok": true, "data": … }` (`200`, ստեղծելիս՝ `201`) կամ `{ "error": { "code": "…", "extra": {…} } }` HTTP կոդով՝ `400` սխալ տվյալներ, `401` մուտք չկա / սխալ գաղտնաբառ, `403` արգելված, `404` չգտնվեց, `405` սխալ մեթոդ, `409` կանոնը թույլ չտվեց (օր.՝ սեղանը զբաղված է), `415` body-ն JSON չէ, `429` շատ հարցումներ։
-
-| Մեթոդ | Հասցե | Ինչ է անում |
+| Հրաման | Պանակ | Ինչ է անում |
 |---|---|---|
-| POST | `/api/auth/register` | գրանցում, քայլ 1 (`{ name, email, phone, password }`) |
-| POST | `/api/auth/register/confirm` | գրանցում, քայլ 2 (`{ code }`) → token |
-| POST | `/api/auth/register/resend` · DELETE `/api/auth/register` | կոդը նորից · չեղարկել գրանցումը |
-| POST | `/api/auth/login` | մուտք (`{ email, password }`) → token |
-| POST | `/api/auth/logout` | ելք (token-ը անվավեր է դառնում) |
-| GET · PUT | `/api/me` | իմ տվյալները · փոխել (`{ name, phone }`) |
-| GET | `/api/me/bookings` · `/api/me/orders` · `/api/me/penalties` | իմ ամրագրումները · պատվերները · տուգանքները |
-| GET | `/api/restaurants?q=&city=&cuisine=` · `/api/restaurants/filters` | վայրերի ցանկ · քաղաքներ և խոհանոցներ |
-| GET | `/api/restaurants/:id` · `/api/restaurants/:id/menu` | վայրը · մենյուն |
-| GET | `/api/restaurants/:id/slots?date=&guests=` | ազատ ժամեր |
-| GET | `/api/restaurants/:id/tables?date=&time=&guests=` | սեղանները այդ ժամին |
-| POST · GET | `/api/bookings` · `/api/bookings/:id` | ամրագրել · ամրագրումը |
-| POST | `/api/bookings/:id/cancel` | չեղարկել ամրագրումը |
-| POST · GET | `/api/orders` · `/api/orders/:id` | պատվիրել · պատվերը |
-| POST | `/api/orders/:id/cancel` | չեղարկել պատվերը |
-| POST | `/api/messages` | «Կապ մեզ հետ» հաղորդագրություն |
-| GET | `/api/admin/stats` | ադմին. ամփոփում |
-| GET · POST | `/api/admin/restaurants` | վայրեր · նոր վայր |
-| GET · PUT · DELETE | `/api/admin/restaurants/:id` | վայրը · փոխել · ջնջել |
-| GET · POST | `/api/admin/restaurants/:id/tables` · `/menu` | սեղաններ / մենյու · ավելացնել |
-| PUT · DELETE | `/api/admin/tables/:id` · `/api/admin/menu/:id` | փոխել · ջնջել |
-| GET | `/api/admin/bookings` · `/orders` · `/users` · `/penalties` · `/messages` | ցանկեր (ֆիլտրերը՝ query-ով) |
-| PUT | `/api/admin/{bookings,orders,penalties,messages}/:id/status` | կարգավիճակ (`{ status }`) |
-| PUT · DELETE | `/api/admin/users/:id/blocked` · `/api/admin/users/:id` | արգելափակել (`{ blocked }`) · ջնջել |
+| `npm start` | `backend` | սերվերը (API + `frontend/dist`) |
+| `npm run set-admin` | `backend` | ադմինի մուտքանուն և գաղտնաբառ |
+| `npm run db` | `backend` | նոր բազա schema.sql + seed.sql-ից (`npm run db -- --force`՝ ջնջել և սկսել նորից) |
+| `npm run seed-sql` | `backend` | `database/seed.sql`-ը `js/seed.js`-ից |
+| `npm run postman` | `backend` | Postman-ի հավաքածուն՝ `postman/table-book.postman_collection.json` |
+| `npm run dev` | `frontend` | մշակման ռեժիմ, http://localhost:5173 |
+| `npm run build` | `frontend` | պատրաստի կայքը `frontend/dist/`-ում |
+| `npm run preview` | `frontend` | ցույց է տալիս `dist/`-ը |
 
-**Ռեստորանի համարը.** ամեն վայր ունի պարզ թվային համար՝ `number` (1, 2, 3…), բացի ներքին `id`-ից (`r_seed3`)։ Բոլոր հասցեներում `:id`-ի տեղը և `restaurantId`-ի (query/body) տեղը կարելի է գրել թե՛ համարը, թե՛ id-ն՝ `GET /api/restaurants/3` = `GET /api/restaurants/r_seed3`։ Համարները չեն կրկնվում. ջնջված վայրի համարը նոր վայրի չի տրվում։
+## 5. Ադմին
 
-**Postman**՝ `npm run postman`, հետո Postman-ում **File → Import** → `postman/table-book.postman_collection.json`։ Բոլոր հարցումները պատրաստ են. սկզբում ուղարկեք `POST /api/auth/login`-ը, այն token-ը կպահի `{{token}}`-ում, և մյուսները ինքնաբերաբար կուղարկեն այն։
+Ադմինը մեկն է. նրա մուտքանունն ու գաղտնաբառի hash-ը `backend/js/config.js`-ում են, իսկ հաշիվը ստեղծում է seeder-ը (`backend/js/seed.js`) սերվերի ամեն մեկնարկի ժամանակ։ Մուտքանունը կամ գաղտնաբառը փոխելու համար `backend` պանակից.
 
-### Մուտք. JWT
-
-Մուտքը **JWT**-ով է (HS256, `server/jwt.js`, 14 օր)։
-
-- `login`-ը և `confirmRegistration`-ը պատասխանում վերադարձնում են token-ը. `{ "ok": true, "data": {…}, "token": "eyJ…", "expiresAt": "…" }`։
-- Token-ը **cookie-ով չի պահվում և չի ընդունվում**. սերվերը այն կարդում է միայն `Authorization: Bearer <token>` վերնագրից։
-- **Բրաուզերը** (`client/api.js`) token-ը պահում է **localStorage**-ում (`tablebook.token`) և ուղարկում ամեն հարցման հետ։ `logout`-ի ժամանակ, ինչպես նաև եթե սերվերն այլևս չի ընդունում այն (ժամկետանց, արգելափակված հաշիվ), token-ը ջնջվում է։
-- **Postman / այլ ծրագրեր**՝ նույն վերնագիրը (Postman-ում՝ Authorization → Bearer Token)։
-- `logout`-ը token-ը անվավեր է դարձնում անմիջապես (նաև մինչև ժամկետի ավարտը)։
-- Ուշադրություն. localStorage-ը JavaScript-ի համար հասանելի է, ուստի XSS-ի դեպքում token-ը կարող է գողացվել։ React-ը բոլոր տվյալները ցույց է տալիս escape արված. մի օգտագործեք `dangerouslySetInnerHTML` օգտատիրոջ տվյալների համար (այն օգտագործվում է միայն `client/ui.jsx`-ի ֆիքսված պատկերակների համար)։
-- Ստորագրման բանալին՝ `JWT_SECRET` միջավայրի փոփոխականը (առնվազն 32 նիշ), իսկ եթե այն չկա՝ `database/jwt-secret.key` ֆայլը, որը սերվերը ստեղծում է ինքը (git-ում չէ)։ Բանալին փոխելով բոլորը դուրս են գալիս հաշիվներից։
-- Գրանցումը (կոդով հաստատումը) կապված է `tb_cid` cookie-ին, ուստի `register`-ը և `confirmRegistration`-ը պետք է ուղարկվեն նույն կլիենտից (Postman-ը cookie-ները պահում է ինքը)։
-
-Postman-ում token-ը ավտոմատ պահելու համար՝ login հարցման **Scripts → Post-response**․
-
-```js
-const t = pm.response.json().token;
-if (t) pm.collectionVariables.set('token', t);
-```
-
-Եվ մյուս հարցումներում՝ Authorization → Bearer Token → `{{token}}`։
-
-### Տվյալները մի համակարգչից մյուսը (git-ով)
-
-`table-book.db`-ն git-ում չէ (երկուական ֆայլ է և պարունակում է մուտքերը)։ Փոխարենը սերվերը **ամեն փոփոխությունից հետո** բոլոր տվյալները գրում է **`database/data.sql`** տեքստային ֆայլում (մուտքերի session-ները՝ ոչ), որը git-ում է․
-
-1. Համակարգիչ A՝ `git add database/data.sql`, `git commit`, `git push`։
-2. Համակարգիչ B՝ `git pull`, հետո `npm start`. սերվերը տեսնում է, որ `data.sql`-ը տարբեր է, և բեռնում է այն իր բազայում («Loaded the data from database/data.sql»)։
-
-Ամեն անգամ աշխատեք մեկ համակարգչով. եթե երկուսում էլ փոփոխություններ արվեն մինչև pull, git-ը `data.sql`-ում կցույց տա կոնֆլիկտ։ `data.sql`-ում կան օգտատերերի գաղտնաբառերի hash-երը, ուստի repository-ն պահեք **private**։
-
-## Ադմին
-
-Ադմինը մեկն է. նրա մուտքանունն ու գաղտնաբառի hash-ը `js/config.js`-ում են։ Ադմինի հաշիվը ստեղծում է **seeder**-ը (`js/seed.js`, `TB.seedAdmin`)՝ կայքի ամեն բեռնման ժամանակ. եթե հաշիվը չկա, ստեղծում է, իսկ եթե `config.js`-ում գաղտնաբառը փոխվել է, թարմացնում է։ Գրանցվել պետք չէ, ադմինը մտնում է սովորական «Մուտք» էջից։ Ադմինի վահանակի հասցեն՝ http://localhost:3000/admin (մուտք գործած չլինելու դեպքում նախ կբացվի «Մուտք» էջը)։ Փոխել մուտքանունն ու գաղտնաբառը (հետո վերագործարկեք սերվերը)․
-
-```
+```bash
+cd backend
 npm run set-admin
 ```
 
-## Գրանցում և առաքում
+Հետո վերագործարկեք սերվերը։ Ադմինը մտնում է սովորական «Մուտք» էջից, իսկ վահանակը բացվում է `/admin` հասցեում։
 
-- Գրանցումն ավարտվում է էլ. փոստին ուղարկվող 6-նիշանոց կոդով։ Քանի դեռ նամակ ուղարկող ծառայություն չկա, `js/config.js`-ում `testCodes: true` է, և կոդը ցույց է տրվում էկրանին։
-- Առաքում․ ադմինը վայրի համար միացնում է «Առաքում»-ը և լրացնում «Մենյու»-ն։ Այցելուն ավելացնում է ուտեստներ զամբյուղ, նշում հասցեն և պատվիրում (վճարում՝ ստանալիս, առաքումն անվճար է)։ Պատվերների կարգավիճակը ադմինը փոխում է «Պատվերներ» բաժնում։
+## 6. API
 
-## Կառուցվածք
+Հասցեները և մեթոդները `backend/js/routes.js`-ից են։ Body-ն JSON է (`Content-Type: application/json`)։ Պատասխանը՝ `{ "ok": true, "data": … }` կամ `{ "error": { "code": "…", "extra": {…} } }`։
 
-```
-index.html            — էջի կմախք (Vite-ի մուտքը)
-vite.config.js        — Vite. build → dist/, dev սերվերի /api proxy
-css/styles.css        — դիզայն (light/dark, mobile-first)
-client/main.jsx       — React-ի մեկնարկ (router, մուտքի վիճակ)
-client/App.jsx        — header, footer, էջերի հասցեներ (/, /r/3, /login, /me, /admin/…)
-client/api.js         — բրաուզեր → սերվեր. api.*-ի կանչերը REST-ով, JWT, live թարմացումներ
-client/session.jsx    — ով է մուտք գործել (GET /api/me)
-client/cart.js        — առաքման զամբյուղ
-client/ui.jsx         — toast, modal, հաստատման պատուհան, dropdown, ձևերի սխալներ, պատկերակներ
-client/hooks.js       — useAsync, useLive, useTitle
-client/site.js        — կայքի կոնտակտային տվյալներ («Կապ մեզ հետ» էջ). փոխեք ձեր իրականով
-client/pages/         — էջեր (գլխավոր, ռեստորան, մուտք/գրանցում, իմ ամրագրումները, առաքում, կապ)
-client/pages/admin/   — ադմինի վահանակ
-dist/                 — կառուցված կայքը (npm run build, git-ում չէ)
-js/i18n.js            — թարգմանությունների միջուկ, ֏ և ամսաթվերի ձևաչափում  [սերվեր + բրաուզեր]
-js/locales/hy.js      — հայերեն տեքստեր  [սերվեր + բրաուզեր]
-js/util.js            — օգնական ֆունկցիաներ (հեռախոս +374, ամսաթվեր, …)  [սերվեր + բրաուզեր]
-js/routes.js          — REST հասցեները (method + path ամեն ֆունկցիայի համար)  [սերվեր + բրաուզեր]
-js/seed.js            — seeder-ներ. սկզբնական վայրեր (մեկ անգամ) և ադմինի հաշիվ (ամեն գործարկում)  [սերվեր]
-js/api.js             — ողջ բիզնես-տրամաբանությունը (auth, հասանելիություն, ամրագրում, ադմին)  [սերվեր]
-js/config.js          — ադմինի մուտքանուն/գաղտնաբառի hash, փորձնական կոդերի ռեժիմ  [սերվեր, դրսից չի բացվում]
-server.js             — Node.js սերվեր՝ dist/-ի կայքը + API
-server/app.js         — API. js/api.js-ը սերվերում, JWT, REST router, /api/meta, /api/events
-scripts/make-postman.js — Postman-ի հավաքածու (npm run postman)
-postman/              — Postman-ի հավաքածուն (File → Import)
-server/store.js       — SQLite պահոց (database/table-book.db)
-server/jwt.js         — JWT (HS256). ստորագրում և ստուգում
-scripts/set-admin-password.js — ադմինի մուտքանուն/գաղտնաբառ (npm run set-admin)
-scripts/make-seed-sql.js — database/seed.sql-ը js/seed.js-ից (npm run seed-sql)
-database/schema.sql   — տվյալների բազայի սխեման (SQLite / PostgreSQL / MySQL)
-database/seed.sql     — փորձնական տվյալներ՝ 8 վայր, սեղաններ, մենյու
-database/table-book.db — աշխատող SQLite բազա (git-ում չէ)
-database/data.sql     — բազայի տեքստային պատճենը git-ի համար (սերվերը թարմացնում է ինքը)
-scripts/make-db.js    — database/table-book.db-ի ստեղծում
-package.json          — npm հրամաններ
-```
+**Ով կարող է կանչել.** «բոլորը»՝ առանց մուտքի, «օգտատեր»՝ `Authorization: Bearer <token>` (token-ը տալիս են `login`-ը և `register/confirm`-ը), «ադմին»՝ ադմինի token-ով։
 
-## Ամրագրման տրամաբանություն
+| Մեթոդ | Հասցե | Ով | Հաջողություն |
+|---|---|---|---|
+| POST | `/api/auth/register` | բոլորը | 200 |
+| POST | `/api/auth/register/confirm` | բոլորը (նույն կլիենտը, `tb_cid` cookie) | 200 + token |
+| POST | `/api/auth/register/resend` | բոլորը | 200 |
+| DELETE | `/api/auth/register` | բոլորը | 200 |
+| POST | `/api/auth/login` | բոլորը | 200 + token |
+| POST | `/api/auth/logout` | բոլորը (token-ով՝ այն անվավեր է դառնում) | 200 |
+| GET | `/api/me` | բոլորը (առանց մուտքի՝ `data: null`) | 200 |
+| PUT | `/api/me` | օգտատեր | 200 |
+| GET | `/api/me/bookings` | օգտատեր | 200 |
+| GET | `/api/me/orders` | օգտատեր | 200 |
+| GET | `/api/restaurants` | բոլորը | 200 |
+| GET | `/api/restaurants/filters` | բոլորը | 200 |
+| GET | `/api/restaurants/:id` | բոլորը | 200 |
+| GET | `/api/restaurants/:id/slots` | բոլորը | 200 |
+| GET | `/api/restaurants/:id/tables` | բոլորը | 200 |
+| GET | `/api/restaurants/:id/menu` | բոլորը | 200 |
+| POST | `/api/bookings` | օգտատեր | 201 |
+| GET | `/api/bookings/:id` | օգտատեր | 200 |
+| POST | `/api/bookings/:id/cancel` | օգտատեր | 200 |
+| POST | `/api/bookings/:id/pay` | օգտատեր | 200 |
+| POST | `/api/orders` | օգտատեր | 201 |
+| GET | `/api/orders/:id` | օգտատեր | 200 |
+| POST | `/api/orders/:id/cancel` | օգտատեր | 200 |
+| POST | `/api/messages` | բոլորը | 201 |
+| GET | `/api/admin/stats` | ադմին | 200 |
+| GET · POST | `/api/admin/restaurants` | ադմին | 200 · 201 |
+| GET · PUT · DELETE | `/api/admin/restaurants/:id` | ադմին | 200 |
+| GET · POST | `/api/admin/restaurants/:id/tables` | ադմին | 200 · 201 |
+| PUT · DELETE | `/api/admin/tables/:id` | ադմին | 200 |
+| GET · POST | `/api/admin/restaurants/:id/menu` | ադմին | 200 · 201 |
+| PUT · DELETE | `/api/admin/menu/:id` | ադմին | 200 |
+| GET | `/api/admin/bookings` | ադմին | 200 |
+| PUT | `/api/admin/bookings/:id/status` | ադմին | 200 |
+| DELETE | `/api/admin/bookings/:id` | ադմին | 200 |
+| GET | `/api/admin/users` | ադմին | 200 |
+| PUT | `/api/admin/users/:id/blocked` | ադմին | 200 |
+| DELETE | `/api/admin/users/:id` | ադմին | 200 |
+| GET | `/api/admin/orders` | ադմին | 200 |
+| PUT | `/api/admin/orders/:id/status` | ադմին | 200 |
+| GET | `/api/admin/messages` | ադմին | 200 |
+| PUT | `/api/admin/messages/:id/status` | ադմին | 200 |
+| DELETE | `/api/admin/messages/:id` | ադմին | 200 |
+| GET | `/api/meta` | բոլորը | 200 (ցանկեր և հաստատուններ էջերի համար) |
+| GET | `/api/events` | բոլորը | 200 (Server-Sent Events, տվյալների փոփոխություններ) |
 
-- Ամրագրումը պահվում է `confirmed` կարգավիճակով **միայն** `api.createBooking`-ի ներսում՝ սերվերում, գրառումները հերթով կատարելիս սեղանի ազատ լինելը կրկին ստուգելուց հետո (համընկնող ժամ, տեղերի քանակ, աշխատանքային ժամեր, անցած ժամ)։ Զբաղված սեղանի դեպքում ամրագրում չի ստեղծվում, նույնիսկ եթե երկու մարդ միաժամանակ են փորձում։
-- Հաստատման էջը ցույց է տալիս պահված ամրագրման իրական կարգավիճակը։
-- Ցանկացած այցելուի ամրագրումը/չեղարկումը անմիջապես թարմացնում է հասանելիությունը մյուսների էջերում (`/api/events`)։
+`:id`-ի տեղը վայրերի համար կարելի է գրել թե՛ `id`-ն (`r_seed3`), թե՛ պարզ համարը (`3`)։
 
-## Նոր լեզու ավելացնել
+**Սխալների կոդերը.** `400` սխալ տվյալներ, `401` մուտք չկա կամ սխալ գաղտնաբառ, `403` արգելված կամ արգելափակված, `404` չգտնվեց, `405` մեթոդը թույլատրված չէ, `409` կանոնը թույլ չտվեց (օրինակ՝ սեղանը զբաղված է), `413` body-ն շատ մեծ է, `415` body-ն JSON չէ, `429` չափազանց շատ փորձեր։
 
-1. Պատճենեք `js/locales/hy.js` → `js/locales/en.js`, փոխեք `register('en', { name, intl, currencySymbol }, {...})` և թարգմանեք արժեքները։
-2. Ավելացրեք `import '../js/locales/en.js';` `client/shared.js`-ում `hy.js`-ից հետո, և `load('js/locales/en.js')` `server/app.js`-ում։
-3. Լեզվի ընտրիչը footer-ում կհայտնվի ավտոմատ։
-
-## Սահմանափակումներ (կարևոր)
-
-- Սերվերը մեկ պրոցես է և ամբողջ տվյալները պահում է հիշողության մեջ (փոփոխված տողերը գրում է SQLite-ում)։ Սա հարմար է փոքր կայքի համար. մեծ ծավալների համար պետք կլինի SQL հարցումներով աշխատող տարբերակ։
-- Ինտերնետում հրապարակելու համար անհրաժեշտ է HTTPS (cookie-ն այդ դեպքում պետք է լինի `Secure`)։
-- Հին տարբերակում (երբ տվյալները բրաուզերում էին) գրանցված օգտատերերն ու ամրագրումներն ավտոմատ չեն տեղափոխվում բազա։
+**Postman.** `backend` պանակում `npm run postman`, հետո Postman-ում **Import** → `backend/postman/table-book.postman_collection.json`։ Նախ ուղարկեք `POST /api/auth/login`-ը. այն token-ը պահում է `{{token}}`-ում։

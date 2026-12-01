@@ -1,0 +1,16 @@
+{
+  "name": "table-book-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Table-Book server: REST API, business rules and the SQLite database (no dependencies)",
+  "scripts": {
+    "start": "node server.js",
+    "set-admin": "node scripts/set-admin-password.js",
+    "seed-sql": "node scripts/make-seed-sql.js",
+    "db": "node scripts/make-db.js",
+    "postman": "node scripts/make-postman.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

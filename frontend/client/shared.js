@@ -1,10 +1,10 @@
 // Code shared with the server: translations (js/i18n.js + js/locales), helpers (js/util.js) and the
 // REST route table (js/routes.js). They are plain scripts that fill window.TB; the server runs the same
 // files, so texts and routes can never differ between the two. Import order matters.
-import '../js/i18n.js';
-import '../js/locales/hy.js';
-import '../js/util.js';
-import '../js/routes.js';
+import '../../backend/js/i18n.js';
+import '../../backend/js/locales/hy.js';
+import '../../backend/js/util.js';
+import '../../backend/js/routes.js';
 
 export const TB = window.TB;
 export const i18n = TB.i18n;

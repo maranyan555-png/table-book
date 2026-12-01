@@ -1,6 +1,7 @@
-// React front end (client/), built by Vite into dist/, which server.js serves.
-//   npm run dev    → http://localhost:5173 with hot reload; /api goes to the server on :3000 (start it with npm run serve)
+// React front end (client/), built by Vite into frontend/dist/, which backend/server.js serves.
+//   npm run dev    → http://localhost:5173 with hot reload; /api goes to the server on :3000 (npm start in backend/)
 //   npm run build  → dist/
+// client/shared.js imports the translations and API routes from ../backend/js (shared with the server).
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -10,6 +11,7 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist', emptyOutDir: true },
   server: {
+    fs: { allow: ['..'] }, // ../backend/js (shared files)
     port: 5173,
     proxy: {
       '/api': {

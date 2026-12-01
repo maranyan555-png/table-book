@@ -1,6 +1,6 @@
 'use strict';
 // Table-Book server (Node.js 22.5+, no runtime dependencies): the site, its API and the SQLite database.
-// The site is the React app in client/, built into dist/ by Vite (npm start builds it first).
+// The site is the React app in ../frontend, built into frontend/dist by Vite (`npm run build` in frontend/).
 // Usage:  npm start            (http://localhost:3000)
 //         PORT=8080 npm start  (another port; HOST=0.0.0.0 to accept connections from other devices)
 // Data is kept in database/table-book.db (created on first start). The API lives in server/app.js.
@@ -23,8 +23,8 @@ try {
 }
 
 const ROOT = __dirname;
-// The React site, built by `npm run build` (Vite) from client/ — only these files are public
-const DIST = path.join(ROOT, 'dist');
+// The React site, built by `npm run build` (Vite) in frontend/ — only these files are public
+const DIST = path.join(ROOT, '..', 'frontend', 'dist');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || 'localhost';
 const MIME = {
@@ -68,7 +68,7 @@ const server = http.createServer(async (req, res) => {
   // Any page address (/, /r/3, /admin/users, …): the React app, which shows the right page itself
   fs.readFile(path.join(DIST, 'index.html'), (err, data) => {
     if (err) {
-      return send(res, 503, 'The site is not built yet. Run:  npm install  and then  npm start  (it builds the site with Vite).',
+      return send(res, 503, 'The site is not built yet. In the frontend folder run:  npm install  and  npm run build  (or use npm run dev: http://localhost:5173).',
         { 'Content-Type': 'text/plain; charset=utf-8' });
     }
     send(res, 200, req.method === 'HEAD' ? '' : data, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });

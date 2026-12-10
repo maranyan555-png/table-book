@@ -8,6 +8,8 @@ import { BusyButton, Field, Icon, Img, Modal, PageLoading, toast, useBusy, useFo
 import { useAsync, useLive, useTitle } from '../hooks';
 import { LoadError } from '../App';
 import MenuSection from './MenuSection';
+import RestaurantMap from '../components/RestaurantMap';
+import ForecastBadge, { DayWeather, useWeekForecast } from '../components/ForecastBadge';
 
 const DAY_CHIPS = 7;
 
@@ -40,6 +42,7 @@ function RestaurantPage({ r }) {
               <li><Icon name="table" /><div><strong>{t('venue.tables')}</strong><span>{t('venue.tablesInfo', { n: r.tableCount, max: r.maxSeats })}</span></div></li>
               <li><Icon name="calendar" /><div><strong>{t('venue.duration')}</strong><span>{t('venue.durationInfo', { h: (r.durationMin / 60).toLocaleString() })}</span></div></li>
             </ul>
+            <RestaurantMap restaurantId={r.id} title={r.name} address={`${t('city.' + r.city)}, ${r.address}`} />
             {r.deliveryOpen ? (
               <a className="btn btn-delivery delivery-link" href="#menu"
                 onClick={(e) => { e.preventDefault(); const m = document.getElementById('menu'); if (m) m.scrollIntoView({ behavior: 'smooth' }); }}>
@@ -76,6 +79,7 @@ function Policy({ r }) {
 }
 
 function BookingForm({ r }) {
+  const forecast = useWeekForecast(); // the next 7 days, shown on the day buttons
   const { user } = useSession();
   const navigate = useNavigate();
   const [query] = useSearchParams();
@@ -201,6 +205,7 @@ function BookingForm({ r }) {
             <button key={d} type="button" className={'day' + (d === st.date ? ' active' : '')} aria-pressed={d === st.date}
               onClick={() => change({ date: d, time: null, tableId: null })}>
               <span>{label}</span><strong>{fmt.date(d, { day: 'numeric' })}</strong><small>{fmt.date(d, { month: 'short' })}</small>
+              <DayWeather day={forecast[d]} />
             </button>
           ))}
         </div>
@@ -209,6 +214,7 @@ function BookingForm({ r }) {
             const v = e.target.value;
             if (U.isDate(v) && v >= today && v <= maxDate) change({ date: v, time: null, tableId: null });
           }} />
+        <ForecastBadge date={st.date} />
       </Field>
 
       <Field name="guests" errors={errors} label={<><Icon name="users" />{t('booking.guests')}</>}>

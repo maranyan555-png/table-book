@@ -6,6 +6,7 @@ import { api } from '../api';
 import { useSession } from '../session';
 import { Dropdown, Empty, Icon, Img } from '../ui';
 import { useAsync, useLive, useTitle } from '../hooks';
+import WeatherBadge from '../components/WeatherBadge';
 
 const FILTER_KEY = 'tablebook.filters';
 const HERO_PHOTO = 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=70';
@@ -75,6 +76,7 @@ export default function Home() {
         <div className="container hero-inner">
           <h1>{t('home.title')}</h1>
           <p className="hero-sub">{t('home.subtitle')}</p>
+          <WeatherBadge />
           <form className="search" role="search" onSubmit={(e) => e.preventDefault()}>
             <label className="search-field search-q">
               <Icon name="search" />
